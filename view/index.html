@@ -73,6 +73,13 @@ body.walk #sheet,#liveSheet{position:fixed;right:10px;top:calc(68px + env(safe-a
 body.walk #sheet{max-height:max(180px,calc(100vh - 260px))}
 #liveSheet{max-height:calc(100vh - 90px);z-index:2}
 #live>div:first-child span{display:flex;gap:8px}
+#shot{position:absolute;right:calc(14px + env(safe-area-inset-right));bottom:calc(176px + env(safe-area-inset-bottom));width:56px;height:56px;min-height:0;padding:0;border-radius:50%;pointer-events:auto;background:var(--panel);color:var(--text);display:grid;place-items:center}
+body.walk #shot{bottom:calc(min(236px,100vh - 124px) + env(safe-area-inset-bottom))}
+#shot svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round}
+#shot:active{background:var(--mint);color:var(--ink)}#shot:disabled{color:#8fa09d}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none}
+#flash.on{animation:flash .45s ease-out}
+@keyframes flash{from{opacity:.85}to{opacity:0}}
 @media(max-height:520px){body.walk #sheet{right:calc(170px + env(safe-area-inset-right));max-height:calc(100vh - 84px)}}
 html:has(body.ar),body.ar{background:transparent}
 .pair{display:flex;gap:8px;margin-top:10px}
@@ -197,6 +204,7 @@ body.home:has(#home.busy) #say,body.home:has(#home.boot) #say:not(.bad){display:
     <div class="over"><button id="leave">Back</button><div><button id="tilt" aria-pressed="false" aria-label="Look around by turning the phone">Turn</button><button id="inside">AR</button><button id="size" aria-expanded="false" hidden>Scale</button><button id="vrIn" hidden>VR</button><button id="bump" aria-expanded="false">Collision</button><button id="tags" aria-expanded="false">Layers</button></div></div>
     <div id="stickL" class="stick" role="img" aria-label="Thumbstick to walk"><i></i></div><div id="stickR" class="stick" role="img" aria-label="Thumbstick to look around"><i></i></div>
   </section>
+  <button id="shot" aria-label="Take a photo" title="Take a photo" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 8h4l1.600-2.500h5.800L16.500 8h4v11h-17Z"/><circle cx="12" cy="13.300" r="3.400"/></svg></button><div id="flash" aria-hidden="true"></div>
   <section id="live" aria-label="Preview" hidden><div><b id="who"></b><span><button id="back">Close</button><button id="liveTags" aria-expanded="false">Layers</button></span></div><div id="liveSheet" class="sheet" hidden></div><div id="screen"><img id="feed" alt="Live view of the open walk" hidden><p id="wait"></p></div></section>
 </div>
 <script>
@@ -370,6 +378,9 @@ function drawDesk(){
   const now=performance.now(), dt=Math.min(.05,(now-lastDraw)/1000); lastDraw=now;
   if(inside){stride(dt);dirty=true}
   if(!dirty) return; dirty=false;
+  drawScene(w,h);
+}
+function drawScene(w,h){
   gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,w,h); gl.clearColor(.867,.851,.816,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   if(!model) return;
   if(inside){
@@ -470,6 +481,36 @@ const makeRow=(left,right,off,act)=>{const b=document.createElement('button');b.
 function tagNames(){const used=new Set(scene.draws.map(d=>d.layer)),names=new Set();for(const i of used)for(const n of scene.layers[i]||[])names.add(n);return [...names].sort((a,b)=>a.localeCompare(b))}
 function applyLayers(){model.off=new Set((scene.layers||[]).map((names,i)=>names.some(n=>hidden.has(n))?i:-1).filter(i=>i>=0));dirty=true}
 
+// ---- photos ----
+// The model as it is on the screen, without the buttons, saved on this device. In AR the app adds the camera picture.
+// In a browser's AR the page cannot see the camera, so there the button is hidden and the phone's own screenshot is the way.
+let shooting=false; const apple=/iPhone|iPad|iPod/.test(navigator.userAgent)||/Macintosh/.test(navigator.userAgent)&&navigator.maxTouchPoints>1;
+const photoName=()=>{const d=new Date(),n=x=>String(x).padStart(2,'0'),t=($('name').textContent||'AkSketchVr').replace(/[\\/:*?"<>|]/g,' ').trim();return `${t} ${d.getFullYear()}-${n(d.getMonth()+1)}-${n(d.getDate())} ${n(d.getHours())}.${n(d.getMinutes())}.${n(d.getSeconds())}`};
+function photograph(){
+  const r=Math.max(Math.min(devicePixelRatio||1,2),2560/Math.max(innerWidth,innerHeight)); canvas.width=Math.round(innerWidth*r); canvas.height=Math.round(innerHeight*r);
+  drawScene(canvas.width,canvas.height); dirty=true; return new Promise(ok=>canvas.toBlob(ok,'image/jpeg',.92));
+}
+async function takePhoto(){
+  if(shooting||!model) return; shooting=true; $('shot').disabled=true; const name=photoName(); let told='Photo saved in Pictures on your phone';
+  const flash=()=>{const f=$('flash');f.classList.remove('on');void f.offsetWidth;f.classList.add('on')};
+  try{
+    if(xr){const saved=native('arPhoto',name);flash();await saved}
+    else{
+      const blob=await photograph(); if(!blob) throw Error('no picture'); flash();
+      if(APP) await native('photo',name,await new Promise((ok,no)=>{const f=new FileReader();f.onload=()=>ok(f.result.split(',')[1]);f.onerror=no;f.readAsDataURL(blob)}));
+      else{
+        const file=new File([blob],name+'.jpg',{type:'image/jpeg'}); told='Photo saved in Downloads';
+        // An iPhone only puts a picture in Photos through its own share sheet: Save Image.
+        if(apple&&navigator.canShare&&navigator.canShare({files:[file]})){told='';await navigator.share({files:[file]}).catch(e=>{if(e.name!=='AbortError')throw e})}
+        else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),60000)}
+      }
+    }
+    if(told) hint(told);
+  }catch{hint('The photo could not be saved. Try again.')}
+  shooting=false; refresh();
+}
+$('shot').onclick=takePhoto;
+
 // ---- controls ----
 function say(text){$('say').textContent=text;if(home&&busy)$('heroSub').textContent=text}
 function refresh(){
@@ -478,6 +519,7 @@ function refresh(){
   const go=$('go'); go.textContent=xr?'Exit AR':'AR'; go.disabled=!xr&&(!model||arState!=='ready'); $('move').hidden=!xr||placing; $('enter').hidden=!!xr; $('enter').disabled=!model; $('vr').hidden=$('vrIn').hidden=!vrReady; go.hidden=$('inside').hidden=vrReady||!!CLIENT&&!xr&&arState!=='ready'; $('vr').textContent=$('vrIn').textContent=vr?'Exit VR':'VR'; $('vr').disabled=$('vrIn').disabled=!vr&&(!model||!ready());
   document.body.classList.toggle('walk',inside); $('walk').hidden=!inside; $('inside').textContent=xr?'Exit AR':'AR'; $('inside').disabled=!xr&&arState!=='ready'; $('tilt').hidden=!!xr||!touch; $('tilt').setAttribute('aria-pressed',!!tilt); $('tags').setAttribute('aria-expanded',open==='layers'); $('bump').setAttribute('aria-expanded',open==='collision'); $('size').hidden=!xr||!!vr; $('size').setAttribute('aria-expanded',open==='scale');
   $('stickL').hidden=$('stickR').hidden=!touch||(!!xr&&!life.set);
+  $('shot').hidden=home||!model||!!open||!!vr||!!xr&&!APP||!$('live').hidden; $('shot').disabled=shooting;
   for(const b of document.querySelectorAll('[data-open]')){b.setAttribute('aria-expanded',open===b.dataset.open);b.disabled=!model}
   $('title').setAttribute('aria-expanded',open==='projects'); $('eye').hidden=!!xr||!!CLIENT; $('phone').hidden=!!xr||!$('link').textContent||open==='projects'&&innerWidth<900;
   const sheet=$('sheet'); sheet.hidden=!open||home; if(!open||home) return; const at=sheet.scrollTop; sheet.replaceChildren();
