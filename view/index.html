@@ -468,7 +468,7 @@ async function load(id){
 }
 const makeRow=(left,right,off,act)=>{const b=document.createElement('button');b.className='row'+(off?' off':'');for(const t of [left,right]){const s=document.createElement('span');s.textContent=t;b.append(s)}b.onclick=act;return b};
 function tagNames(){const used=new Set(scene.draws.map(d=>d.layer)),names=new Set();for(const i of used)for(const n of scene.layers[i]||[])names.add(n);return [...names].sort((a,b)=>a.localeCompare(b))}
-function applyLayers(){model.off=new Set(scene.layers.map((names,i)=>names.some(n=>hidden.has(n))?i:-1).filter(i=>i>=0));dirty=true}
+function applyLayers(){model.off=new Set((scene.layers||[]).map((names,i)=>names.some(n=>hidden.has(n))?i:-1).filter(i=>i>=0));dirty=true}
 
 // ---- controls ----
 function say(text){$('say').textContent=text;if(home&&busy)$('heroSub').textContent=text}
@@ -497,8 +497,8 @@ function refresh(){
     const show=()=>{v.textContent=cut===Infinity?'Off':cut.toFixed(2)+' m'}; show(); if(!model.walls.length&&!CLIENT) add('p','For black walls, give the walls the tag WALLS in SketchUp and send the project again.');
     r.oninput=()=>{cut=+r.value>=+r.max-.051?Infinity:+r.value;show();dirty=true};
   }else if(open==='collision'){
-    add('h2','Collision'); const all=kinds(), any=all.some(k=>!soft[k[0]]), flip=(text,on,to)=>row(text,on?'Solid':'Walk through',!on,()=>{to();changeSolid();refresh()}).setAttribute('aria-pressed',on);
-    if(all.length!==1) flip('Everything but floors',any,()=>{for(const k of all)soft[k[0]]=any});
+    add('h2','Collision'); const all=kinds(), any=all.some(k=>!soft[k[0]]&&k[0]!=='curtains'), flip=(text,on,to)=>row(text,on?'Solid':'Walk through',!on,()=>{to();changeSolid();refresh()}).setAttribute('aria-pressed',on);
+    if(all.length!==1) flip('Everything but floors',any,()=>allSoft(any));
     for(const [id,text] of all) flip(text,!soft[id],()=>{soft[id]=!soft[id]});
     add('p','Floors and stairs always hold you.').style.marginTop='10px';
   }else if(open==='layers'){
@@ -729,7 +729,8 @@ function buildSolid(id,buffer){
     for(let z=Math.max(0,z0);z<=Math.min(nz-1,z1);z++)for(let x=Math.max(0,x0);x<=Math.min(nx-1,x1);x++)f(z*nx+x)};
   for(let i=0;i<n;i++)span(i,c=>start[c+1]++); for(let c=0;c<nx*nz;c++)start[c+1]+=start[c];
   const fill=start.slice(), list=new Uint32Array(start[nx*nz]); for(let i=0;i<n;i++)span(i,c=>list[fill[c]++]=i);
-  solid={id,at,role,layer,floors,size,nx,nz,start,list,mark:new Uint32Array(n),turn:0};
+  const hung=new Set((scene.layers||[]).map((names,i)=>names.some(isCurtain)?i:-1));
+  solid={id,at,role,layer,hung,floors,size,nx,nz,start,list,mark:new Uint32Array(n),turn:0};
 }
 function near(x,z,r,f){
   const s=solid,l=scene.low,t=++s.turn; for(let cz=Math.max(0,Math.floor((z-r-l[2])/s.size));cz<=Math.min(s.nz-1,Math.floor((z+r-l[2])/s.size));cz++)for(let cx=Math.max(0,Math.floor((x-r-l[0])/s.size));cx<=Math.min(s.nx-1,Math.floor((x+r-l[0])/s.size));cx++){
@@ -738,9 +739,14 @@ function near(x,z,r,f){
 // Floors and stairs always hold you. Without tagged floors, everything untagged does.
 const carries=i=>solid.floors?(solid.role[i]&34)!==0:true;
 // What the visitor has chosen to walk through, on every project. Doors are open on the phone anyway.
-const KINDS=[['walls','Walls',r=>r===64],['furniture','Furniture',r=>r===4],['other','Other objects',r=>r!==64&&r!==4&&!(r&34)]], soft=store.get('soft',{});
-const kinds=()=>{const roles=new Set(solid?solid.role:[]);return KINDS.filter(k=>[...roles].some(k[2]))};
-const passable=i=>{const r=solid.role[i];return !(r&34)&&!!soft[r===64?'walls':r===4?'furniture':'other']};
+// Curtains hang in front of windows and doors, so you walk through them at first. A glass "curtain wall" is a real wall.
+const KINDS=[['walls','Walls'],['furniture','Furniture'],['other','Other objects'],['curtains','Curtains']], soft={curtains:true,...store.get('soft',{})};
+const isCurtain=n=>!/wall/i.test(n)&&/(^|[\s_-])(curtain|drape|sheer|perde|tenda|tende)/i.test(n);
+const kindOf=i=>{const r=solid.role[i];return r&34?'':solid.hung.has(solid.layer[i])?'curtains':r===64?'walls':r===4?'furniture':'other'};
+const kinds=()=>{if(!solid)return[];if(!solid.kinds){solid.kinds=new Set();for(let i=0;i<solid.role.length;i++)solid.kinds.add(kindOf(i))}return KINDS.filter(k=>solid.kinds.has(k[0]))};
+// The switch for everything leaves curtains as they are.
+const allSoft=on=>{for(const k of kinds())if(k[0]!=='curtains')soft[k[0]]=on;if(on)soft.curtains=true};
+const passable=i=>{const k=kindOf(i);return !!k&&!!soft[k]};
 function changeSolid(){
   store.set('soft',soft); if(!inside||!ready()) return;
   // Something that turned solid around you would hold you, so step to the nearest free place.
@@ -928,7 +934,7 @@ function fillPanel(p){
   p.rows=names.slice(p.page*each,p.page*each+each).map(n=>({text:n,right:hidden.has(n)?'Hidden':'Shown',off:hidden.has(n),act(){hidden.has(n)?hidden.delete(n):hidden.add(n);store.set('hidden:'+scene.name,[...hidden]);applyLayers();fillPanel(p)}}));
   if(!names.length) p.rows.push({text:'No layers in this project',right:'',off:true,act(){}});
   if(pages>1) p.rows.push({text:'More layers',right:`${p.page+1} of ${pages}`,act(){p.page++;fillPanel(p)}});
-  const all=kinds(), any=all.some(k=>!soft[k[0]]); if(all.length) p.rows.unshift({text:'Collision',right:any?'Solid':'Walk through',off:!any,act(){for(const k of all)soft[k[0]]=any;changeSolid();fillPanel(p)}});
+  const all=kinds(), any=all.some(k=>!soft[k[0]]&&k[0]!=='curtains'); if(all.length) p.rows.unshift({text:'Collision',right:any?'Solid':'Walk through',off:!any,act(){allSoft(any);changeSolid();fillPanel(p)}});
   p.rows.push({text:'Back to the start',right:'',act(){vr.panel=null;standAtStart();life={set:false,cam:life.cam}}}); p.rows.push({text:'Leave VR',right:'',act(){xr.end()}}); p.fresh=true;
 }
 function touchPanel(r){
