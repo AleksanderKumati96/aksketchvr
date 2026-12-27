@@ -61,7 +61,7 @@ input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--mint)}
 .over{position:absolute;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));display:flex;justify-content:space-between;gap:8px}
 .over div{display:flex;gap:8px}
 .over button{white-space:nowrap;pointer-events:auto;background:var(--panel);border-radius:12px}
-@media(max-width:400px){.over button{padding-left:9px;padding-right:9px}.over,.over div{gap:6px}}
+@media(max-width:480px){.over button{padding-left:7px;padding-right:7px}.over,.over div{gap:4px}}
 .over button[aria-pressed=true],.over button[aria-expanded=true],#live button[aria-expanded=true]{background:var(--mint);color:var(--ink);font-weight:650}
 .over button:disabled{color:#8fa09d}
 .stick{position:absolute;bottom:calc(26px + env(safe-area-inset-bottom));width:128px;height:128px;border-radius:50%;background:#17272873;border:2px solid #ffffff59;pointer-events:auto;touch-action:none}
@@ -224,7 +224,7 @@ body.home:has(#home.busy) #say,body.home:has(#home.boot) #say:not(.bad){display:
     <div id="shade" hidden><div id="panel" role="dialog" aria-label="Updates"></div></div>
   </section>
   <section id="walk" aria-label="Walk" hidden>
-    <div class="over"><button id="leave">Back</button><div><button id="tilt" aria-pressed="false" aria-label="Look around by turning the phone">Turn</button><button id="inside">AR</button><button id="size" aria-expanded="false" hidden>Scale</button><button id="vrIn" hidden>VR</button><button id="bump" aria-expanded="false">Collision</button><button id="tags" aria-expanded="false">Layers</button></div></div>
+    <div class="over"><button id="leave">Back</button><div><button id="tilt" aria-pressed="false" aria-label="Look around by turning the phone">Turn</button><button id="inside">AR</button><button id="size" aria-expanded="false" hidden>Scale</button><button id="vrIn" hidden>VR</button><button id="wide" aria-expanded="false" aria-label="Field of view">View</button><button id="bump" aria-expanded="false">Collision</button><button id="tags" aria-expanded="false">Layers</button></div></div>
     <div id="stickL" class="stick" role="img" aria-label="Thumbstick to walk"><i></i></div><div id="stickR" class="stick" role="img" aria-label="Thumbstick to look around"><i></i></div>
   </section>
   <div id="fit" hidden><button id="fitGo">Match 2 corners</button><button id="see" aria-pressed="false">See-through</button><button id="tuneGo" hidden>Adjust</button></div>
@@ -469,12 +469,18 @@ function drawDesk(){
   if(!dirty) return; dirty=false;
   drawScene(w,h);
 }
+// How much you see while walking on the screen: degrees along its longer side, or nothing for the standard view.
+let sight=store.get('sight',0); const SIGHT=[50,120];
+function walkFov(asp){
+  if(sight) return asp<1?sight*Math.PI/180:2*Math.atan(Math.tan(sight*Math.PI/360)/asp);
+  return asp>=1?1.2:Math.min(1.65,2*Math.atan(.613/asp));
+}
+const seenNow=()=>{const asp=innerWidth/innerHeight;return Math.round(360/Math.PI*Math.atan(Math.tan(walkFov(asp)/2)*Math.max(asp,1)))};
 function drawScene(w,h){
   gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,w,h); gl.clearColor(.867,.851,.816,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   if(!model) return;
   if(inside){
-    const asp=w/h, fov=asp>=1?1.2:Math.min(1.65,2*Math.atan(.613/asp));
-    paint(perspective(fov,asp,.04,300),viewOf(look(),[me.x,me.y+EYE,me.z]),ONE,{inside:true}); return;
+    const asp=w/h; paint(perspective(walkFov(asp),asp,.04,300),viewOf(look(),[me.x,me.y+EYE,me.z]),ONE,{inside:true}); return;
   }
   const o=orbit, t=[o.x,o.y,o.z], e=[t[0]+o.dist*Math.cos(o.pitch)*Math.sin(o.yaw),t[1]+o.dist*Math.sin(o.pitch),t[2]+o.dist*Math.cos(o.pitch)*Math.cos(o.yaw)];
   paint(perspective(.7,w/h,o.dist*.02,o.dist*12),lookAt(e,t),new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]),{});
@@ -607,7 +613,7 @@ function refresh(){
   document.body.classList.toggle('home',home); showHome(); $('chev').hidden=!MENU||!!xr;
   $('ratio').textContent=scene?`1:${ratio}`:''; dirty=true;
   const go=$('go'); go.textContent=xr?'Exit AR':'AR'; go.disabled=!xr&&(!model||arState!=='ready'); $('move').hidden=!xr||placing; $('enter').hidden=!!xr; $('enter').disabled=!model; $('vr').hidden=$('vrIn').hidden=!vrReady; go.hidden=$('inside').hidden=vrReady||!!CLIENT&&!xr&&arState!=='ready'; $('vr').textContent=$('vrIn').textContent=vr?'Exit VR':'VR'; $('vr').disabled=$('vrIn').disabled=!vr&&(!model||!ready());
-  document.body.classList.toggle('matching',!!match); document.body.classList.toggle('walk',inside); $('walk').hidden=!inside; $('inside').textContent=xr?'Exit AR':'AR'; $('inside').disabled=!xr&&arState!=='ready'; $('tilt').hidden=!!xr||!touch; $('tilt').setAttribute('aria-pressed',!!tilt); $('tags').setAttribute('aria-expanded',open==='layers'); $('bump').setAttribute('aria-expanded',open==='collision'); $('size').hidden=!xr||!!vr; $('size').setAttribute('aria-expanded',open==='scale');
+  document.body.classList.toggle('matching',!!match); document.body.classList.toggle('walk',inside); $('walk').hidden=!inside; $('inside').textContent=xr?'Exit AR':'AR'; $('inside').disabled=!xr&&arState!=='ready'; $('tilt').hidden=!!xr||!touch; $('tilt').setAttribute('aria-pressed',!!tilt); $('tags').setAttribute('aria-expanded',open==='layers'); $('bump').setAttribute('aria-expanded',open==='collision'); if(open==='view'&&(xr||!inside)) open=''; $('wide').hidden=!!xr; $('wide').setAttribute('aria-expanded',open==='view'); $('size').hidden=!xr||!!vr; $('size').setAttribute('aria-expanded',open==='scale');
   $('stickL').hidden=$('stickR').hidden=!touch||!!xr&&(!life.set||!!life.lock);
   $('fit').hidden=!(xr&&inside)||!!vr||!!open||!!match; $('fitGo').textContent=life.lock?'Match again':'Match 2 corners'; $('tuneGo').hidden=!life.lock; $('tuneGo').setAttribute('aria-pressed',!!life.tune); $('tune').hidden=!life.tune||!!open; $('see').hidden=!life.set; $('see').setAttribute('aria-pressed',see<1);
   $('shot').hidden=home||!model||!!open||!!match||!!life.tune||!!vr||!!xr&&!APP||!$('live').hidden; $('shot').disabled=shooting;
@@ -629,6 +635,11 @@ function refresh(){
     const r=add('input'); r.type='range'; r.id='cut'; r.min=scene.low[1]+.1; r.max=scene.high[1]+.05; r.step=.05; r.value=Math.min(cut,+r.max);
     const show=()=>{v.textContent=cut===Infinity?'Off':cut.toFixed(2)+' m'}; show(); if(!model.walls.length&&!CLIENT) add('p','For black walls, give the walls the tag WALLS in SketchUp and send the project again.');
     r.oninput=()=>{cut=+r.value>=+r.max-.051?Infinity:+r.value;show();dirty=true};
+  }else if(open==='view'){
+    add('h2','Field of view'); const l=add('label'), a=document.createElement('span'), v=document.createElement('span'); a.textContent='Wider shows more'; l.append(a,v); l.htmlFor='sight';
+    const r=add('input'), show=()=>{v.textContent=seenNow()+'°'}; r.type='range'; r.id='sight'; [r.min,r.max]=SIGHT; r.step=1; r.value=seenNow(); show();
+    const back=row('Standard','',false,()=>{sight=0;store.set('sight',0);dirty=true;refresh()}); back.setAttribute('aria-pressed',!sight);
+    r.oninput=()=>{sight=+r.value;show();back.setAttribute('aria-pressed',false);dirty=true}; r.onchange=()=>store.set('sight',sight);
   }else if(open==='collision'){
     add('h2','Collision'); const all=kinds(), any=all.some(k=>!soft[k[0]]&&k[0]!=='curtains'), flip=(text,on,to)=>row(text,on?'Solid':'Walk through',!on,()=>{to();changeSolid();refresh()}).setAttribute('aria-pressed',on);
     if(all.length!==1) flip('Everything but floors',any,()=>allSoft(any));
@@ -971,6 +982,7 @@ $('enter').onclick=openWalk;
 $('leave').onclick=()=>xr?xr.end():leaveWalk();
 $('tags').onclick=()=>toggle('layers');
 $('bump').onclick=()=>toggle('collision');
+$('wide').onclick=()=>toggle('view');
 $('size').onclick=()=>toggle('scale');
 $('inside').onclick=()=>xr?xr.end():startAR(true);
 $('tilt').onclick=()=>{setTilt(!tilt);refresh();if(tilt)hint('Turn your phone to look around')};
