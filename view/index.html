@@ -296,6 +296,47 @@ const VS=`#version 300 es
 layout(location=0) in vec3 at; layout(location=1) in vec2 uv;
 uniform mat4 mvp; uniform vec3 low, unit; out vec3 p; out vec2 t;
 void main(){ p=low+at*unit; t=uv; gl_Position=mvp*vec4(p,1.); }`;
+// Materials with a type, such as glass or metal: what each reflects head-on, how dull it is, metal, soft rim. The types
+// come from sketchup/look.rb. The numbers and the sums are the same as in viewer/model.gd and viewer/shine.gdshader.
+const LOOKS={glass:[.08,.02,0,0],mirror:[.85,0,1,0],chrome:[.5,.08,1,0],metal:[.05,.42,1,0],gloss:[.05,.06,0,0],stone:[.05,.16,0,0],wood:[.02,.4,0,0],leather:[.03,.5,0,.15],fabric:[0,1,0,.45],light:[0,1,0,-1]};
+const typed=s=>!!s&&s.materials.some(m=>LOOKS[m.finish]);
+let rich=store.get('rich',true);
+function setRich(on){rich=on;store.set('rich',on);dirty=true}
+// The smooth direction is folded into two bytes. Nothing there means: use the face itself.
+const SHINE_VS=`#version 300 es
+layout(location=0) in vec3 at; layout(location=1) in vec2 uv; layout(location=2) in vec2 fold;
+uniform mat4 mvp; uniform vec3 low, unit; out vec3 p, bend; out vec2 t;
+void main(){
+  p=low+at*unit; t=uv; gl_Position=mvp*vec4(p,1.);
+  vec2 e=(fold-1.)/127.-1.; vec3 n=vec3(e,1.-abs(e.x)-abs(e.y));
+  if(n.z<0.) n.xy=(1.-abs(n.yx))*vec2(n.x<0.?-1.:1.,n.y<0.?-1.:1.);
+  bend=fold.x==0.?vec3(0.):n;
+}`;
+const SHINE_FS=`#version 300 es
+precision highp float; in vec3 p, bend; in vec2 t; out vec4 o;
+uniform vec4 tint, look; uniform vec3 back, eye; uniform float cut; uniform int kind; uniform sampler2D tex;
+// A bright room to reflect: a dark floor, a light ceiling and large windows on the sides.
+vec3 around(vec3 d,float dull){
+  float s=.05+dull*.8;
+  vec3 c=mix(vec3(.35,.32,.29),vec3(.58,.57,.55),smoothstep(-.6-s,.1+s,d.y)); c=mix(c,vec3(.81),smoothstep(.35-s,.75+s,d.y));
+  vec2 a=abs(d.xz), q=a.x>a.y?vec2(d.z,d.y)/a.x:vec2(d.x,d.y)/a.y;
+  float w=(1.-smoothstep(.5-s,.5+s,abs(q.x)))*(1.-smoothstep(.45-s,.45+s,abs(q.y-.25)));
+  return c+w*(a.x>a.y?.3:.15)*(1.-dull*.6);
+}
+void main(){
+  if(p.y>cut) discard;
+  vec4 c=tint; if(kind==1) c*=texture(tex,t);
+  if(tint.a>.99){ if(c.a<.5) discard; c.a=1.; }
+  vec3 view=normalize(eye-p), n=normalize(cross(dFdx(p),dFdy(p))); if(dot(n,view)<0.) n=-n;
+  if(dot(bend,bend)>.1){ vec3 b=normalize(bend); float k=dot(b,n); if(abs(k)>.4) n=k<0.?-b:b; }
+  vec3 base=look.w<0.?c.rgb:min(c.rgb*(.40+.80*max(0.,dot(n,back))),vec3(1.));
+  if(look.w<0.){ o=vec4(base*c.a,c.a); return; }
+  float edge=1.-clamp(dot(n,view),0.,1.), rim=edge*edge*edge*edge*edge*.7;
+  vec3 f=mix(vec3(look.x),max(c.rgb,vec3(look.x)),look.z); f+=(max(vec3(1.-look.y),f)-f)*rim;
+  base*=(1.-look.z*.7)*(1.+look.w*edge*edge*edge);
+  float a=1.-(1.-c.a)*(1.-f.g);
+  o=vec4(min(base*c.a+around(reflect(-view,n),look.y)*f,vec3(a)),a);
+}`;
 // Faces are flat in SketchUp, so the normal comes from the surface itself. Light follows the view, as in SketchUp.
 const FS=`#version 300 es
 precision highp float; in vec3 p; in vec2 t; out vec4 o;
@@ -312,10 +353,10 @@ void main(){
   float s=.40+.80*max(0.,dot(n,back));
   o=vec4(min(c.rgb*s,vec3(1.))*c.a,c.a);
 }`;
-function program(){
+function program(vs,fs){
   const p=gl.createProgram();
-  for(const [type,src] of [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]]){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(p,s)}
-  gl.linkProgram(p); const u={}; for(const n of ['mvp','low','unit','tint','back','eye','cut','kind','tex'])u[n]=gl.getUniformLocation(p,n);
+  for(const [type,src] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(p,s)}
+  gl.linkProgram(p); const u={}; for(const n of ['mvp','low','unit','tint','back','eye','cut','kind','tex','look'])u[n]=gl.getUniformLocation(p,n);
   return {p,u};
 }
 function shape(points,uvs,index){
@@ -325,9 +366,9 @@ function shape(points,uvs,index){
   const i=gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(index),gl.STATIC_DRAW);
   gl.bindVertexArray(null); return {vao,count:index.length};
 }
-let prog,slab,flat;
+let prog,shine,slab,flat;
 function setup(){
-  prog=program();
+  prog=program(VS,FS);
   slab=shape([0,0,0,1,0,0,1,1,0,0,1,0,0,0,1,1,0,1,1,1,1,0,1,1],null,[0,1,2,0,2,3,4,6,5,4,7,6,0,4,5,0,5,1,3,2,6,3,6,7,0,3,7,0,7,4,1,5,6,1,6,2]);
   flat=shape([0,0,0,1,0,0,1,0,1,0,0,1],[0,0,1,0,1,1,0,1],[0,1,2,0,2,3]);
 }
@@ -363,7 +404,7 @@ function drawBlocks(d,m){
 // place: model-to-world matrix. View and projection come from the orbit camera or the phone's camera.
 function paint(proj,view,place,options){
   if(!options.inside) fillCut();
-  if(APP&&xr&&!options.plan){drawn={see:options.see||1,lens:options.lens||null,at:[...place],cut:Math.min(cut,1e9),off:[...model.off],shadow:!!options.shadow,outline:!!options.outline,step:!!options.step,inside:!!options.inside,cap:cap.count>0}; if(cap.count&&!cap.sent){cap.sent=true;const b=new Uint8Array(cap.at.buffer);let t='';for(let i=0;i<b.length;i+=32768)t+=String.fromCharCode(...b.subarray(i,i+32768));native('arCap',btoa(t)).catch(()=>{})} return}
+  if(APP&&xr&&!options.plan){drawn={see:options.see||1,lens:options.lens||null,at:[...place],cut:Math.min(cut,1e9),off:[...model.off],shadow:!!options.shadow,outline:!!options.outline,step:!!options.step,inside:!!options.inside,rich,cap:cap.count>0}; if(cap.count&&!cap.sent){cap.sent=true;const b=new Uint8Array(cap.at.buffer);let t='';for(let i=0;i<b.length;i+=32768)t+=String.fromCharCode(...b.subarray(i,i+32768));native('arCap',btoa(t)).catch(()=>{})} return}
   const u=prog.u, mv=mul(view,place), mvp=mul(proj,mv), k=Math.hypot(mv[0],mv[1],mv[2]), b=bounds();
   // Camera position and backward direction in model space.
   const back=[mv[2]/k,mv[6]/k,mv[10]/k], tr=[mv[12],mv[13],mv[14]], eye=[0,1,2].map(i=>-(mv[i*4]*tr[0]+mv[i*4+1]*tr[1]+mv[i*4+2]*tr[2])/(k*k));
@@ -386,16 +427,25 @@ function paint(proj,view,place,options){
   gl.uniform1f(u.cut,Math.min(cut,1e9)); }
   gl.uniform3fv(u.low,scene.low); gl.uniform3f(u.unit,scene.unit,scene.unit,scene.unit); gl.bindVertexArray(model.vao);
   if(!options.inside&&cap.count){gl.uniform1i(u.kind,5);gl.uniform4f(u.tint,.05,.05,.05,1);gl.bindVertexArray(cap.vao);gl.drawArrays(gl.TRIANGLES,0,cap.count);gl.bindVertexArray(model.vao)}
+  let lit=false;
   for(const glass of [false,true]){
     if(glass){gl.enable(gl.BLEND);gl.depthMask(false)}
-    let last=-1, cull=null;
+    let last=-1, cull=null, now=prog, u=prog.u;
     for(const d of model.draws){
-      const m=scene.materials[d.mat]; if((m.alpha<.99)!==glass||model.off.has(d.layer)) continue;
-      if(d.mat!==last){last=d.mat; const tex=model.textures[d.mat], c=m.color;
-        gl.uniform1i(u.kind,tex?1:0); if(tex){gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform4f(u.tint,1,1,1,m.alpha)}else gl.uniform4f(u.tint,c[0]/255,c[1]/255,c[2]/255,m.alpha)}
+      // The glow around a lamp is a picture that fades out, so it is mixed with what is behind it.
+      const m=scene.materials[d.mat], glow=rich&&m.finish==='light'&&!!model.textures[d.mat]; if((m.alpha<.99||glow)!==glass||model.off.has(d.layer)) continue;
+      if(d.mat!==last){last=d.mat; const tex=model.textures[d.mat], c=m.color, look=rich&&LOOKS[m.finish];
+        if((look?shine:prog)!==now||look&&!shine){
+          if(look&&!shine) try{shine=program(SHINE_VS,SHINE_FS)}catch(e){console.error(e);rich=false;last=-1;dirty=true;continue}
+          now=look?shine:prog; u=now.u; gl.useProgram(now.p);
+          if(look&&!lit){lit=true; gl.uniformMatrix4fv(u.mvp,false,mvp); gl.uniform3fv(u.back,back); gl.uniform3fv(u.eye,eye); gl.uniform1i(u.tex,0); gl.uniform1f(u.cut,options.inside?1e9:Math.min(cut,1e9)); gl.uniform3fv(u.low,scene.low); gl.uniform3f(u.unit,scene.unit,scene.unit,scene.unit)}
+        }
+        if(look) gl.uniform4fv(u.look,look);
+        gl.uniform1i(u.kind,tex?1:0); if(tex){gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform4f(u.tint,1,1,1,glow?Math.min(m.alpha,.98):m.alpha)}else gl.uniform4f(u.tint,c[0]/255,c[1]/255,c[2]/255,m.alpha)}
       if(d.both!==cull){cull=d.both; cull?gl.disable(gl.CULL_FACE):gl.enable(gl.CULL_FACE)}
       drawBlocks(d,mvp);
     }
+    if(now!==prog) gl.useProgram(prog.p);
   }
   if(options.see<1){
     // In a browser's AR the camera shows through wherever the picture is not solid.
@@ -497,6 +547,7 @@ async function build(id){
     const vao=gl.createVertexArray(), vb=gl.createBuffer(), ib=gl.createBuffer(); gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER,vb); gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(mesh,0,s.vertices*16),gl.STATIC_DRAW);
     gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,3,gl.UNSIGNED_SHORT,false,16,0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,2,gl.FLOAT,false,16,8);
+    gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2,2,gl.UNSIGNED_BYTE,false,16,6);
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib); const parts=chop(mesh,s); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,parts.index,gl.STATIC_DRAW); gl.bindVertexArray(null);
     const fine=gl.getExtension('EXT_texture_filter_anisotropic');
     const textures=images.map(im=>{if(!im)return null; const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
@@ -587,6 +638,7 @@ function refresh(){
     add('h2','Layers'); const names=tagNames();
     if(!names.length) add('p',CLIENT?'This project has no layers.':'This export has no SketchUp tags. Restart SketchUp and use Send to app again to get them.');
     for(const n of names) row(n,hidden.has(n)?'Hidden':'Shown',hidden.has(n),()=>{hidden.has(n)?hidden.delete(n):hidden.add(n);store.set('hidden:'+scene.name,[...hidden]);applyLayers();refresh()}).setAttribute('aria-pressed',!hidden.has(n));
+    if(typed(scene)){add('h2','Look').style.marginTop='18px'; row('Realistic materials',rich?'On':'Off',!rich,()=>{setRich(!rich);refresh()}).setAttribute('aria-pressed',rich)}
   }
   sheet.scrollTop=at;
 }
@@ -1139,11 +1191,12 @@ function makePanel(eye,cam){
   const c=Math.cos(cam),s=Math.sin(cam), p={x:[c,0,-s],n:[s,0,c],o:[eye.x-s*1.1,eye.y-.12,eye.z-c*1.1],page:0,fresh:true,over:-1,rows:[]}; fillPanel(p); return p;
 }
 function fillPanel(p){
-  const names=tagNames(), each=names.length>6?5:6, pages=Math.max(1,Math.ceil(names.length/each)); p.page%=pages;
+  const names=tagNames(), most=typed(scene)?5:6, each=names.length>most?most-1:most, pages=Math.max(1,Math.ceil(names.length/each)); p.page%=pages;
   p.rows=names.slice(p.page*each,p.page*each+each).map(n=>({text:n,right:hidden.has(n)?'Hidden':'Shown',off:hidden.has(n),act(){hidden.has(n)?hidden.delete(n):hidden.add(n);store.set('hidden:'+scene.name,[...hidden]);applyLayers();fillPanel(p)}}));
   if(!names.length) p.rows.push({text:'No layers in this project',right:'',off:true,act(){}});
   if(pages>1) p.rows.push({text:'More layers',right:`${p.page+1} of ${pages}`,act(){p.page++;fillPanel(p)}});
   const all=kinds(), any=all.some(k=>!soft[k[0]]&&k[0]!=='curtains'); if(all.length) p.rows.unshift({text:'Collision',right:any?'Solid':'Walk through',off:!any,act(){allSoft(any);changeSolid();fillPanel(p)}});
+  if(typed(scene)) p.rows.push({text:'Realistic materials',right:rich?'On':'Off',off:!rich,act(){setRich(!rich);fillPanel(p)}});
   p.rows.push({text:'Back to the start',right:'',act(){vr.panel=null;standAtStart();life={set:false,cam:life.cam}}}); p.rows.push({text:'Leave VR',right:'',act(){xr.end()}}); p.fresh=true;
 }
 function touchPanel(r){
@@ -1259,6 +1312,7 @@ function settingsPage(){
   if(removing) return [...out,make('h2','','Remove from this phone'),make('p','','The project stays in Google Drive and on your PC.'),
     ...projects.map(p=>item(p,fate(p),sure===p.id?'Tap again':'Remove',async()=>{if(sure!==p.id){sure=p.id;refresh();return} sure=''; await native('remove',p.id); forget(p); await list(); if(!projects.length) removing=false; refresh()},'wide'+(sure===p.id?' bad':''))),line('Done','',()=>{removing=false;sure='';refresh()},'')];
   out.push(make('h2','','App'),line('Look for updates',appVersion?'You have the version of '+new Date(Date.UTC(2026,0,1)+appVersion*6e4).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'',openUpdates));
+  out.push(line('Realistic materials: '+(rich?'On':'Off'),'Shine and reflections. Turn it off if the phone gets slow',()=>{setRich(!rich);refresh()}));
   if(projects.length) out.push(make('h2','','Projects'),line('Remove a project from this phone',projects.length===1?'1 project':projects.length+' projects',()=>{removing=true;sure='';refresh()}));
   out.push(make('h2','','Your PC'),line('Watch the headset live','See and switch layers while someone walks in VR',()=>$('watch').click()));
   if(!paired||pairing){
