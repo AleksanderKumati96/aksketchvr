@@ -81,6 +81,29 @@ body.walk #shot{bottom:calc(min(236px,100vh - 124px) + env(safe-area-inset-botto
 #flash.on{animation:flash .45s ease-out}
 @keyframes flash{from{opacity:.85}to{opacity:0}}
 @media(max-height:520px){body.walk #sheet{right:calc(170px + env(safe-area-inset-right));max-height:calc(100vh - 84px)}}
+#fit{position:absolute;left:10px;top:calc(68px + env(safe-area-inset-top));display:flex;gap:8px}
+#fit button{pointer-events:auto;background:var(--panel);border-radius:12px;white-space:nowrap}
+#fit button[aria-pressed=true]{background:var(--mint);color:var(--ink);font-weight:650}
+#match{position:absolute;inset:0;pointer-events:auto;touch-action:none;z-index:3}
+#match canvas{visibility:visible!important}
+#plan{position:absolute;inset:0;width:100%;height:100%;background:var(--paper);touch-action:none}
+#mini{position:absolute;left:auto;bottom:auto;right:12px;top:calc(104px + env(safe-area-inset-top));width:150px;height:150px;border-radius:14px;border:2px solid var(--panel)}
+body.matching .over,body.matching #foot,body.matching .stick{visibility:hidden}
+#matchTop{position:absolute;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));background:var(--panel);border-radius:14px;padding:11px 16px;pointer-events:none}
+#matchTop b{display:block;font-size:18px;font-weight:650}#matchTop span{color:var(--soft);font-size:15px;font-variant-numeric:tabular-nums}
+#matchBar{position:absolute;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));display:flex;gap:8px;max-width:560px;margin:0 auto}
+#matchBar button{background:var(--panel);border-radius:14px;min-height:56px;white-space:nowrap}
+#matchYes{flex:1;background:var(--mint)!important;color:var(--ink);font-weight:650}#matchYes:disabled{background:var(--panel)!important;color:#8fa09d}
+#cross{position:absolute;left:50%;top:50%;width:72px;height:72px;margin:-36px;fill:none;stroke:#fff;stroke-width:2;filter:drop-shadow(0 0 2px #000)}
+#match.lens #cross{width:148px;height:148px;margin:-74px;stroke-width:1}
+#tune{position:absolute;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom));margin:0 auto;max-width:420px;background:var(--panel);border-radius:18px;padding:12px;pointer-events:auto;z-index:2;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#tune p{margin:0 0 10px;text-align:center;color:var(--soft);font-size:15px}
+#tune div{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#tune button{min-height:52px;border-radius:12px;background:#ffffff14;display:grid;place-items:center;padding:0}
+#tune svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+#tune #tuned{background:var(--mint);color:var(--ink);font-weight:650}
+@media(max-height:480px){#tune p{display:none}#tune button{min-height:44px}}
+#one{position:absolute;left:0;top:0;width:30px;height:30px;margin:-15px;border-radius:50%;background:var(--mint);color:var(--ink);font-weight:700;font-style:normal;display:grid;place-items:center;box-shadow:0 0 0 3px #14201f99}
 html:has(body.ar),body.ar{background:transparent}
 .pair{display:flex;gap:8px;margin-top:10px}
 .pair input{flex:1;min-width:0;min-height:48px;font:inherit;font-size:20px;letter-spacing:.18em;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#0d1718;color:var(--text)}
@@ -204,6 +227,16 @@ body.home:has(#home.busy) #say,body.home:has(#home.boot) #say:not(.bad){display:
     <div class="over"><button id="leave">Back</button><div><button id="tilt" aria-pressed="false" aria-label="Look around by turning the phone">Turn</button><button id="inside">AR</button><button id="size" aria-expanded="false" hidden>Scale</button><button id="vrIn" hidden>VR</button><button id="bump" aria-expanded="false">Collision</button><button id="tags" aria-expanded="false">Layers</button></div></div>
     <div id="stickL" class="stick" role="img" aria-label="Thumbstick to walk"><i></i></div><div id="stickR" class="stick" role="img" aria-label="Thumbstick to look around"><i></i></div>
   </section>
+  <div id="fit" hidden><button id="fitGo">Match 2 corners</button><button id="see" aria-pressed="false">See-through</button><button id="tuneGo" hidden>Adjust</button></div>
+  <section id="tune" aria-label="Adjust the place of the model" hidden><p>One tap moves the model 1 cm. Hold to go on.</p><div>
+    <button data-m="turn,1" aria-label="Turn left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v5h5M5.500 10a7 7 0 1 1-.3 5.500"/></svg></button><button data-m="0,1" aria-label="Move away from me"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button><button data-m="turn,-1" aria-label="Turn right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v5h-5M18.500 10a7 7 0 1 0 .3 5.500"/></svg></button><button id="tuned">Done</button>
+    <button data-m="-1,0" aria-label="Move left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button><button data-m="0,-1" aria-label="Move towards me"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M5 13l7 7 7-7"/></svg></button><button data-m="1,0" aria-label="Move right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button><button id="untune">Undo</button>
+  </div></section>
+  <section id="match" aria-label="Match two corners" hidden>
+    <canvas id="plan"></canvas><svg id="cross" viewBox="0 0 72 72" aria-hidden="true"><circle cx="36" cy="36" r="17"/><circle cx="36" cy="36" r="2.2" fill="#fff" stroke="none"/><path d="M36 4v24M36 44v24M4 36h24M44 36h24"/></svg><i id="one">1</i><canvas id="mini" width="300" height="300"></canvas>
+    <div id="matchTop" role="status"><b id="matchTitle"></b><span id="matchText"></span></div>
+    <div id="matchBar"><button id="matchNo">Cancel</button><button id="matchFloor" hidden>Other floor</button><button id="matchYes"></button></div>
+  </section>
   <button id="shot" aria-label="Take a photo" title="Take a photo" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 8h4l1.600-2.500h5.800L16.500 8h4v11h-17Z"/><circle cx="12" cy="13.300" r="3.400"/></svg></button><div id="flash" aria-hidden="true"></div>
   <section id="live" aria-label="Preview" hidden><div><b id="who"></b><span><button id="back">Close</button><button id="liveTags" aria-expanded="false">Layers</button></span></div><div id="liveSheet" class="sheet" hidden></div><div id="screen"><img id="feed" alt="Live view of the open walk" hidden><p id="wait"></p></div></section>
 </div>
@@ -234,21 +267,21 @@ const APP=window.AkApp||null, calls=new Map(); let callId=0, arSession=null, dra
 const native=(what,a='',b='')=>new Promise((ok,no)=>{const i=++callId;calls.set(i,[ok,no]);APP.call(i,what,String(a),String(b))});
 window.__done=(i,good,text)=>{const c=calls.get(i);calls.delete(i);if(c)good?c[0](text):c[1](Error(text))};
 window.__progress=()=>{};
-const spotAt=p=>({transform:{matrix:[1,0,0,0,0,1,0,0,0,0,1,0,p[0],p[1],p[2],1],position:{x:p[0],y:p[1],z:p[2]}}});
+const spotAt=p=>{const c=Math.cos(p[3]||0),s=Math.sin(p[3]||0);return {transform:{matrix:[c,0,-s,0,0,1,0,0,s,0,c,0,p[0],p[1],p[2],1],position:{x:p[0],y:p[1],z:p[2]}}}};
 const appXR={isSessionSupported:async()=>await native('arCheck')==='ready',requestSession:async()=>{
   await native('arStart',current); let ended=null;
   return arSession={next:null,renderState:{baseLayer:{framebuffer:null,getViewport:()=>({x:0,y:0,width:1,height:1})}},requestReferenceSpace:async t=>t,requestHitTestSource:async()=>({}),
     requestAnimationFrame(f){this.next=f},addEventListener(n,f){ended=f},end(){if(arSession!==this)return;arSession=null;native('arStop');if(ended)ended()}};
 }};
 // The phone calls this for every camera picture and draws whatever it returns.
-window.__xr=(cam,hit,held)=>{
+window.__xr=(cam,hit,held,lens)=>{
   const s=arSession; if(!s||!s.next) return null; const go=s.next; s.next=null; drawn=null;
-  const pose={transform:{matrix:cam,position:{x:cam[12],y:cam[13],z:cam[14]}},views:[{projectionMatrix:null,transform:{inverse:{matrix:null}}}]};
+  const pose={transform:{matrix:cam,position:{x:cam[12],y:cam[13],z:cam[14]}},views:[{projectionMatrix:lens?[lens[0],0,0,0,0,lens[1],0,0,lens[2],lens[3],-1,-1,0,0,-.06,0]:null,transform:{inverse:{matrix:null}}}]};
   const spotHit=hit&&{getPose:()=>spotAt(hit),createAnchor:async()=>{await native('arAnchor',hit.join());return {anchorSpace:'held',delete(){native('arAnchor','')}}}};
   go(performance.now(),{session:s,getViewerPose:()=>pose,getHitTestResults:()=>hit?[spotHit]:[],getPose:()=>held?spotAt(held):null}); return drawn;
 };
 window.__xrEnd=why=>{if(xr){xr.end();say(why||'')}};
-window.__back=()=>{if(xr)xr.end();else if(!$('live').hidden)$('back').click();else if(home){if(busy||boot)return false;if(updates||sharing)updates=sharing=false;else if(removing||erasing||pairing||picking){removing=erasing=pairing=picking=false;sure=''}else if(tab!=='projects')tab='projects';else return false;say('');document.activeElement?.blur();refresh()}else if(open){open='';refresh()}else if(inside)leaveWalk();else if(MENU&&model)goHome();else return false;return true};
+window.__back=()=>{if(match)endMatch();else if(xr)xr.end();else if(!$('live').hidden)$('back').click();else if(home){if(busy||boot)return false;if(updates||sharing)updates=sharing=false;else if(removing||erasing||pairing||picking){removing=erasing=pairing=picking=false;sure=''}else if(tab!=='projects')tab='projects';else return false;say('');document.activeElement?.blur();refresh()}else if(open){open='';refresh()}else if(inside)leaveWalk();else if(MENU&&model)goHome();else return false;return true};
 const XR=APP?appXR:navigator.xr;
 
 // ---- small matrix helpers, column-major ----
@@ -330,7 +363,7 @@ function drawBlocks(d,m){
 // place: model-to-world matrix. View and projection come from the orbit camera or the phone's camera.
 function paint(proj,view,place,options){
   if(!options.inside) fillCut();
-  if(APP&&xr){drawn={at:[...place],cut:Math.min(cut,1e9),off:[...model.off],shadow:!!options.shadow,outline:!!options.outline,step:!!options.step,inside:!!options.inside,cap:cap.count>0}; if(cap.count&&!cap.sent){cap.sent=true;const b=new Uint8Array(cap.at.buffer);let t='';for(let i=0;i<b.length;i+=32768)t+=String.fromCharCode(...b.subarray(i,i+32768));native('arCap',btoa(t)).catch(()=>{})} return}
+  if(APP&&xr&&!options.plan){drawn={see:options.see||1,lens:options.lens||null,at:[...place],cut:Math.min(cut,1e9),off:[...model.off],shadow:!!options.shadow,outline:!!options.outline,step:!!options.step,inside:!!options.inside,cap:cap.count>0}; if(cap.count&&!cap.sent){cap.sent=true;const b=new Uint8Array(cap.at.buffer);let t='';for(let i=0;i<b.length;i+=32768)t+=String.fromCharCode(...b.subarray(i,i+32768));native('arCap',btoa(t)).catch(()=>{})} return}
   const u=prog.u, mv=mul(view,place), mvp=mul(proj,mv), k=Math.hypot(mv[0],mv[1],mv[2]), b=bounds();
   // Camera position and backward direction in model space.
   const back=[mv[2]/k,mv[6]/k,mv[10]/k], tr=[mv[12],mv[13],mv[14]], eye=[0,1,2].map(i=>-(mv[i*4]*tr[0]+mv[i*4+1]*tr[1]+mv[i*4+2]*tr[2])/(k*k));
@@ -364,12 +397,18 @@ function paint(proj,view,place,options){
       drawBlocks(d,mvp);
     }
   }
+  if(options.see<1){
+    // In a browser's AR the camera shows through wherever the picture is not solid.
+    gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.disable(gl.CULL_FACE); gl.blendColor(0,0,0,options.see); gl.blendFunc(gl.ZERO,gl.CONSTANT_ALPHA); gl.uniform1i(u.kind,5); gl.uniform4f(u.tint,0,0,0,1);
+    gl.uniformMatrix4fv(u.mvp,false,new Float32Array([1,0,0,0,0,0,0,0,0,1,0,0,0,0,0,1])); gl.uniform3f(u.low,-1,0,-1); gl.uniform3f(u.unit,2,1,2); gl.bindVertexArray(flat.vao); gl.drawElements(gl.TRIANGLES,flat.count,gl.UNSIGNED_INT,0); gl.enable(gl.DEPTH_TEST);
+  }
   gl.disable(gl.BLEND); gl.depthMask(true); gl.disable(gl.CULL_FACE); gl.bindVertexArray(null);
 }
 // Model metres to the board's underside at a point on the table.
 function placeAt(s,k){const b=bounds(),c=Math.cos(s.yaw)*k,n=Math.sin(s.yaw)*k;
   return new Float32Array([c,0,-n,0, 0,k,0,0, n,0,c,0, s.x-c*b.cx-n*b.cz, s.y-k*b.base, s.z+n*b.cx-c*b.cz, 1])}
 
+let match=null, see=1; // Fitting the model to a real room, below.
 let lastDraw=0; const ONE=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
 function drawDesk(){
   if(xr) return; requestAnimationFrame(drawDesk);
@@ -517,9 +556,10 @@ function refresh(){
   document.body.classList.toggle('home',home); showHome(); $('chev').hidden=!MENU||!!xr;
   $('ratio').textContent=scene?`1:${ratio}`:''; dirty=true;
   const go=$('go'); go.textContent=xr?'Exit AR':'AR'; go.disabled=!xr&&(!model||arState!=='ready'); $('move').hidden=!xr||placing; $('enter').hidden=!!xr; $('enter').disabled=!model; $('vr').hidden=$('vrIn').hidden=!vrReady; go.hidden=$('inside').hidden=vrReady||!!CLIENT&&!xr&&arState!=='ready'; $('vr').textContent=$('vrIn').textContent=vr?'Exit VR':'VR'; $('vr').disabled=$('vrIn').disabled=!vr&&(!model||!ready());
-  document.body.classList.toggle('walk',inside); $('walk').hidden=!inside; $('inside').textContent=xr?'Exit AR':'AR'; $('inside').disabled=!xr&&arState!=='ready'; $('tilt').hidden=!!xr||!touch; $('tilt').setAttribute('aria-pressed',!!tilt); $('tags').setAttribute('aria-expanded',open==='layers'); $('bump').setAttribute('aria-expanded',open==='collision'); $('size').hidden=!xr||!!vr; $('size').setAttribute('aria-expanded',open==='scale');
-  $('stickL').hidden=$('stickR').hidden=!touch||(!!xr&&!life.set);
-  $('shot').hidden=home||!model||!!open||!!vr||!!xr&&!APP||!$('live').hidden; $('shot').disabled=shooting;
+  document.body.classList.toggle('matching',!!match); document.body.classList.toggle('walk',inside); $('walk').hidden=!inside; $('inside').textContent=xr?'Exit AR':'AR'; $('inside').disabled=!xr&&arState!=='ready'; $('tilt').hidden=!!xr||!touch; $('tilt').setAttribute('aria-pressed',!!tilt); $('tags').setAttribute('aria-expanded',open==='layers'); $('bump').setAttribute('aria-expanded',open==='collision'); $('size').hidden=!xr||!!vr; $('size').setAttribute('aria-expanded',open==='scale');
+  $('stickL').hidden=$('stickR').hidden=!touch||!!xr&&(!life.set||!!life.lock);
+  $('fit').hidden=!(xr&&inside)||!!vr||!!open||!!match; $('fitGo').textContent=life.lock?'Match again':'Match 2 corners'; $('tuneGo').hidden=!life.lock; $('tuneGo').setAttribute('aria-pressed',!!life.tune); $('tune').hidden=!life.tune||!!open; $('see').hidden=!life.set; $('see').setAttribute('aria-pressed',see<1);
+  $('shot').hidden=home||!model||!!open||!!match||!!life.tune||!!vr||!!xr&&!APP||!$('live').hidden; $('shot').disabled=shooting;
   for(const b of document.querySelectorAll('[data-open]')){b.setAttribute('aria-expanded',open===b.dataset.open);b.disabled=!model}
   $('title').setAttribute('aria-expanded',open==='projects'); $('eye').hidden=!!xr||!!CLIENT; $('phone').hidden=!!xr||!$('link').textContent||open==='projects'&&innerWidth<900;
   const sheet=$('sheet'); sheet.hidden=!open||home; if(!open||home) return; const at=sheet.scrollTop; sheet.replaceChildren();
@@ -554,21 +594,21 @@ const when=p=>new Date(p.time).toLocaleString([], {day:'numeric',month:'short',h
 let hasApp=false, paired=false, pcList=[], pcState='', removing=false, sure='', copying=false, pairing=false;
 // A project can come from the PC or from Google Drive. Only a newer export is offered again.
 const newer=p=>!projects.some(q=>q.id===p.id||q.key===p.key&&q.time>=p.time);
-// The app itself can be newer in Google Drive. When it cannot look, it says nothing.
+// The app itself can be newer on its public page, or in the developer's own Google Drive. When it cannot look, it says nothing.
 let appNew=null, appNote='', appBusy='', appVersion=0;
 window.__appNote=t=>{appNote=t;if(seen())refresh()};
 async function askApp(){
-  if(drive!=='in'||appBusy) return;
-  try{
-    appNew=JSON.parse(await native('driveApp')).flatMap(a=>a.files||[]).filter(f=>f.appProperties&&/^[\w-]{1,80}$/.test(f.id))
-      .map(f=>({file:f.id,size:+f.size,version:+f.appProperties.id,time:+f.appProperties.time})).filter(f=>appVersion>0&&f.version>appVersion).sort((a,b)=>b.version-a.version)[0]||null;
-  }catch{}
+  if(!APP||appBusy) return;
+  const [own,site]=await Promise.all([
+    drive==='in'?native('driveApp').then(t=>JSON.parse(t).flatMap(a=>a.files||[]).filter(f=>f.appProperties&&/^[\w-]{1,80}$/.test(f.id)).map(f=>({file:f.id,size:+f.size,version:+f.appProperties.id}))).catch(()=>null):[],
+    native('siteApp').then(t=>[JSON.parse(t)].filter(v=>v.version>0&&v.size>0)).catch(()=>null)]);
+  if(own||site) appNew=[...own||[],...site||[]].filter(f=>appVersion>0&&f.version>appVersion).sort((a,b)=>b.version-a.version)[0]||null;
   if(seen())refresh();
 }
 async function updateApp(){
   if(appBusy||copying) return; appBusy='Downloading…'; appNote=''; copying=true; refresh(); const p=appNew;
   window.__progress=n=>{appBusy=`Downloading… ${Math.floor(100*n/p.size)} %`;if(seen())refresh()};
-  try{await native('driveAppGet',p.file,String(p.size)); await native('driveAppInstall'); appNote='The phone now asks to install it. After that, open AkSketchVr again.'}
+  try{await (p.file?native('driveAppGet',p.file,String(p.size)):native('siteAppGet',String(p.size),'')); await native('driveAppInstall'); appNote='The phone now asks to install it. After that, open AkSketchVr again.'}
   catch(e){appNote=e.message==='missing'?'The phone did not install the update.':e.message}
   window.__progress=()=>{}; appBusy=''; copying=false; if(seen())refresh();
 }
@@ -740,7 +780,7 @@ async function startAR(big){
   }catch(e){ console.error(e); say('AR could not start on this phone.'); s.end(); return }
   xr=s; document.body.classList.add('ar'); s.addEventListener('end',endAR); lastXR=0; if(big){aim=null;refresh();say('Point the phone at the floor')} else startPlacing(); s.requestAnimationFrame(frame);
 }
-function endAR(){me.pitch=0;life={set:false};for(const k of 'LR')release(k);xr=null;hits=null;anchor=null;aim=null;placing=true;document.body.classList.remove('ar');say('');if(straight&&inside)leaveWalk();straight=false;refresh();dirty=true;requestAnimationFrame(drawDesk)}
+function endAR(){if(match)endMatch();see=1;me.pitch=0;life={set:false};for(const k of 'LR')release(k);xr=null;hits=null;anchor=null;aim=null;placing=true;document.body.classList.remove('ar');say('');if(straight&&inside)leaveWalk();straight=false;refresh();dirty=true;requestAnimationFrame(drawDesk)}
 function frame(time,f){
   const s=f.session; if(xr!==s) return; s.requestAnimationFrame(frame);
   const layer=s.renderState.baseLayer; gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
@@ -903,15 +943,142 @@ function follow(eye,cam,turnBy,dt){
   c=Math.cos(life.yaw);s=Math.sin(life.yaw); return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,life.x,life.floor-me.y,life.z,1]);
 }
 function lifeSize(f,pose,layer,dt){
+  if(match){matchRoom(f,pose,layer);return}
   const m=pose.transform.matrix, eye=pose.transform.position, cam=Math.abs(m[9])<.98?Math.atan2(m[8],m[10]):life.cam||0; life.cam=cam; let place, options;
   if(!life.set){
     let found=null; if(hits)for(const h of f.getHitTestResults(hits)){const p=h.getPose(space); if(p&&p.transform.matrix[5]>.8&&p.transform.position.y<eye.y-.4){found={x:p.transform.position.x,y:p.transform.position.y,z:p.transform.position.z,yaw:cam,eye:{x:eye.x,z:eye.z}};break}}
     if(!!found!==!!aim) say(found?'Tap to step inside':'Point the phone at the floor'); aim=found; if(!aim) return;
     place=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,aim.x,aim.y+.005,aim.z,1]); options={step:true};
-  }else{
-    place=follow(eye,cam,curve(sticks.R).x*2.3*dt,dt); options={inside:true};
-  }
+  }else if(life.lock){ place=locked(f,eye,cam); options={inside:true,see}; }
+  else{ place=follow(eye,cam,curve(sticks.R).x*2.3*dt,dt); options={inside:true,see}; }
   for(const v of pose.views){const r=layer.getViewport(v); gl.viewport(r.x,r.y,r.width,r.height); paint(v.projectionMatrix,v.transform.inverse.matrix,place,options)}
+}
+
+// ---- the model on top of the real rooms ----
+// Two corners on the plan and the same two in the real room. That gives the place and the direction. The size stays 1:1.
+const flatTurn=(yaw,x,z)=>{const c=Math.cos(yaw),s=Math.sin(yaw);return [c*x+s*z,c*z-s*x]}, metres=v=>v.toFixed(2)+' m', apart=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+// a and b are in the model, p and q in the room. The small difference in length is shared between both ends.
+function fitTwo(a,b,p,q){
+  const yaw=Math.atan2(q.x-p.x,q.z-p.z)-Math.atan2(b.x-a.x,b.z-a.z), m=flatTurn(yaw,(a.x+b.x)/2,(a.z+b.z)/2);
+  return {yaw,x:(p.x+q.x)/2-m[0],z:(p.z+q.z)/2-m[1],off:Math.abs(apart(a,b)-apart(p,q))};
+}
+// The nearest wall corner: where two faces meet, just above the floor.
+function cornerNear(x,z,y,reach){
+  kinds(); const h=y+.3, walls=solid.kinds.has('walls'), p=solid.at, lines=[]; let best=null, least=reach;
+  near(x,z,reach,i=>{
+    const r=solid.role[i]; if(r&34||gone(i)||solid.hung.has(solid.layer[i])||(walls?r!==64:r===4||r===8)) return; const o=i*9, cutAt=[];
+    for(let k=0;k<3;k++){const a=o+k*3,b=o+(k+1)%3*3,u=p[a+1]-h,v=p[b+1]-h; if(u>0===v>0) continue; const t=u/(u-v); cutAt.push(p[a]+(p[b]-p[a])*t,p[a+2]+(p[b+2]-p[a+2])*t)}
+    if(cutAt.length===4){const l=Math.hypot(cutAt[2]-cutAt[0],cutAt[3]-cutAt[1]); if(l>.004) lines.push([cutAt[0],cutAt[1],(cutAt[2]-cutAt[0])/l,(cutAt[3]-cutAt[1])/l,l])}
+  });
+  for(let i=0;i<lines.length;i++)for(let j=0;j<i;j++){
+    const a=lines[i],b=lines[j],k=a[2]*b[3]-a[3]*b[2]; if(Math.abs(k)<.26) continue; const dx=b[0]-a[0],dz=b[1]-a[1],t=(dx*b[3]-dz*b[2])/k,u=(dx*a[3]-dz*a[2])/k; if(t<-.03||t>a[4]+.03||u<-.03||u>b[4]+.03) continue;
+    const cx=a[0]+a[2]*t,cz=a[1]+a[3]*t,far=Math.hypot(cx-x,cz-z); if(far<least){least=far;best={x:cx,z:cz}}
+  }
+  return best;
+}
+// The heights with a lot of floor, for houses with more than one.
+function floorLevels(){
+  const p=solid.at, sum=new Map(); for(let i=0;i<solid.role.length;i++){ if(!carries(i)) continue; const o=i*9,area=((p[o+5]-p[o+2])*(p[o+6]-p[o])-(p[o+3]-p[o])*(p[o+8]-p[o+2]))/2, low=Math.min(p[o+1],p[o+4],p[o+7]), high=Math.max(p[o+1],p[o+4],p[o+7]); if(high-low<.02&&Math.abs(area)>.01){const k=Math.round(high*10);sum.set(k,(sum.get(k)||0)+Math.abs(area))} }
+  const most=Math.max(0,...sum.values()), out=[]; for(const [k] of [...sum].filter(e=>e[1]>most*.25).sort((a,b)=>b[1]-a[1])) if(out.every(v=>Math.abs(v-k/10)>1.8)) out.push(k/10); return out.sort((a,b)=>a-b);
+}
+async function startMatch(){
+  if(!xr||!inside||vr) return; const old=store.get('match:'+scene.name,null), level=old?old.level:me.floor;
+  match={step:'plan',level,points:old?old.points:[],marks:[],floor:null,aim:null,cut,view:null,levels:floorLevels(),note:''}; if(anchor){anchor.delete();anchor=null} life={set:false}; aim=null; open=''; say(''); fitPlan(); showMatch(); refresh();
+}
+function endMatch(){if(!match) return; clearTimeout(match.timer); cut=match.cut; dirty=true; match=null; $('match').hidden=true; if(xr){aim=null;say('Point the phone at the floor')} refresh()}
+function fitPlan(){
+  const b=bounds(), w=$('ui').clientWidth, h=$('ui').clientHeight, wide=b.w>b.d, turned=wide!==w>h&&Math.max(b.w,b.d)>1.25*Math.min(b.w,b.d), room=[w-24,h-200]; cut=match.level+1.2;
+  match.view={x:b.cx,z:b.cz,turned,s:Math.min(room[0]/(turned?b.d:b.w),room[1]/(turned?b.w:b.d))};
+}
+const onPlan=(v,w,h,p)=>{const x=p.x-v.x,z=p.z-v.z;return v.turned?[w/2+z*v.s,h/2-x*v.s]:[w/2+x*v.s,h/2+z*v.s]}, offPlan=(v,w,h,px,py)=>{const a=(px-w/2)/v.s,b=(py-h/2)/v.s;return v.turned?{x:v.x-b,z:v.z+a}:{x:v.x+a,z:v.z+b}};
+// The model from above, cut above the tables, drawn off the screen and then copied. "now" is the corner to look for.
+function drawPlan(to,v,w,h,now){
+  const r=Math.min(devicePixelRatio||1,2), W=Math.round(w*r), H=Math.round(h*r); canvas.width=W; canvas.height=H; dirty=true;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,W,H); gl.clearColor(.867,.851,.816,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const top=scene.high[1]+1, deep=top-scene.low[1]+1, view=v.turned?new Float32Array([0,1,0,0, 0,0,1,0, 1,0,0,0, -v.z,-v.x,-top,1]):new Float32Array([1,0,0,0, 0,0,1,0, 0,-1,0,0, -v.x,v.z,-top,1]);
+  paint(new Float32Array([2*v.s/w,0,0,0, 0,2*v.s/h,0,0, 0,0,-2/deep,0, 0,0,-1,1]),view,ONE,{plan:true,bare:true});
+  to.width=W; to.height=H; const g=to.getContext('2d'); g.drawImage(canvas,0,0); g.scale(r,r); const at=match.points.map(p=>onPlan(v,w,h,p));
+  if(at.length===2){g.strokeStyle='#0f6b58';g.lineWidth=2;g.setLineDash([6,5]);g.beginPath();g.moveTo(...at[0]);g.lineTo(...at[1]);g.stroke();g.setLineDash([])}
+  // The dot is on the corner itself, the number beside it.
+  at.forEach((q,i)=>{const on=now===undefined||now===i, o=at[1-i], l=o?Math.hypot(q[0]-o[0],q[1]-o[1])||1:0, p=[q[0]+(o?(q[0]-o[0])/l*22:-16),q[1]+(o?(q[1]-o[1])/l*22:16)]; g.beginPath();g.arc(q[0],q[1],5,0,7);g.fillStyle='#e0563a';g.fill();g.lineWidth=2;g.strokeStyle='#fff';g.stroke(); g.beginPath();g.arc(p[0],p[1],on?14:10,0,7);g.fillStyle=on?'#0f6b58':'#7d8f8a';g.fill();g.lineWidth=2.5;g.strokeStyle='#fff';g.stroke();g.fillStyle='#fff';g.font=`700 ${on?16:12}px system-ui,sans-serif`;g.textAlign='center';g.textBaseline='middle';g.fillText(i+1,p[0],p[1]+.5)});
+}
+function planSoon(){if(match&&!match.timer)match.timer=setTimeout(()=>{if(!match)return;match.timer=0;if(match.step==='plan')drawPlan($('plan'),match.view,$('ui').clientWidth,$('ui').clientHeight)},12)}
+function showMatch(){
+  const m=match, n=m.marks.length, plan=m.step==='plan', two=m.points.length===2, far=two?apart(...m.points):0; $('match').hidden=false; $('plan').hidden=!plan; $('mini').hidden=plan; $('cross').toggleAttribute('hidden',m.step!=='room'); $('one').hidden=true;
+  $('matchFloor').hidden=!plan||m.levels.length<2; $('matchNo').textContent=m.step==='check'?'Mark again':'Cancel';
+  if(plan){
+    $('matchTitle').textContent=two?'Now go to these corners':'Tap '+(m.points.length?'the second':'the first')+' corner'; $('matchText').textContent=m.note||(two?far<1?'Choose corners at least 1 m apart. Tap to move one.':metres(far)+' apart. Tap the plan to move one.':m.points.length?'Far from the first one is best.':'Choose one you can see on the real floor. Pinch to zoom.');
+    $('matchYes').textContent='Mark them in the room'; $('matchYes').disabled=!two||far<1; planSoon();
+  }else{
+    if(m.step==='check'){$('matchTitle').textContent='The distances are different'; $('matchText').textContent=`Model ${metres(far)}, room ${metres(apart(...m.marks))}. One corner may be the wrong one.`; $('matchYes').textContent='Use it anyway'; $('matchYes').disabled=false; return}
+    $('matchYes').textContent='Mark corner '+(n+1); $('matchYes').disabled=true; m.told=null; const a=m.points[n], b=m.points[1-n]; drawPlan($('mini'),{x:a.x+(b.x-a.x)*Math.min(.3,.9/far),z:a.z+(b.z-a.z)*Math.min(.3,.9/far),turned:m.view.turned,s:34},150,150,n);
+  }
+}
+// Every camera picture: where the middle of the screen meets the floor. The floor goes on behind furniture and into corners.
+function matchRoom(f,pose,layer){
+  const m=match, eye=pose.transform.position; if(m.step!=='room') return;
+  if(hits)for(const h of f.getHitTestResults(hits)){const p=h.getPose(space); if(p&&p.transform.matrix[5]>.8&&p.transform.position.y<eye.y-.4){const y=p.transform.position.y; if(m.floor===null||y<m.floor+.15)m.floor=y; break}}
+  const v=pose.views[0], P=v.projectionMatrix, M=v.transform.matrix||pose.transform.matrix, d=P?[P[8]/P[0],P[9]/P[5],-1]:[0,0,-1], ray=[0,1,2].map(i=>M[i]*d[0]+M[4+i]*d[1]+M[8+i]*d[2]), t=m.floor===null||ray[1]>-.05?0:(m.floor-M[13])/ray[1];
+  const n=m.marks.length, was=m.aim; m.aim=t>0&&t*Math.hypot(...ray)<12?{x:M[12]+ray[0]*t,y:m.floor,z:M[14]+ray[2]*t}:null; const far=n&&m.aim?metres(apart(m.marks[0],m.aim)):'';
+  if(m.aim)(m.trail=(m.trail||[]).filter(a=>performance.now()-a.t<700)).push({...m.aim,t:performance.now()}); else m.trail=[]; $('match').classList.toggle('lens',APP&&!!m.aim);
+  const told=m.floor===null?'Move the phone slowly and point it at the floor.':!m.aim?'Point at the floor, where the two walls meet.':n?`Room ${far}, model ${metres(apart(...m.points))}`:'Put the cross where the two walls meet the floor.';
+  if(told!==m.told){m.told=told;$('matchTitle').textContent=`Find corner ${n+1} in the room`;$('matchText').textContent=told}
+  if(!m.aim!==!was||$('matchYes').disabled!==!m.aim)$('matchYes').disabled=!m.aim;
+  // The first corner stays visible as a number.
+  let seen=false; if(n&&P){const a=m.marks[0],x=a.x-M[12],y=m.floor-M[13],z=a.z-M[14],e=[0,1,2].map(i=>M[i*4]*x+M[i*4+1]*y+M[i*4+2]*z); if(e[2]<-.05){const X=(P[0]*e[0]+P[8]*e[2])/-e[2],Y=(P[5]*e[1]+P[9]*e[2])/-e[2]; seen=Math.abs(X)<1&&Math.abs(Y)<1; if(seen)$('one').style.transform=`translate(${(X+1)/2*innerWidth}px,${(1-Y)/2*innerHeight}px)`}} $('one').hidden=!seen;
+  if(m.aim){const place=new Float32Array([.5,0,0,0,0,.5,0,0,0,0,.5,0,m.aim.x,m.aim.y+.005,m.aim.z,1]); for(const v of pose.views){const r=layer.getViewport(v);gl.viewport(r.x,r.y,r.width,r.height);paint(v.projectionMatrix,v.transform.inverse.matrix,place,{step:true,lens:[144/innerWidth,144/innerHeight,3]})}}
+}
+// Pressing the button shakes the phone a little, so the mark is taken from just before the finger came down.
+function steady(m){
+  const now=performance.now(), t=(m.trail||[]).filter(a=>now-a.t>140&&now-a.t<460), n=t.length; if(n<3) return {...m.aim};
+  const x=t.reduce((s,a)=>s+a.x,0)/n, z=t.reduce((s,a)=>s+a.z,0)/n; return t.every(a=>Math.hypot(a.x-x,a.z-z)<.04)?{x,y:m.aim.y,z}:{...m.aim};
+}
+// Small steps after the fit, along the walls of the model and as seen from where you stand.
+function nudge(way){
+  if(!life.lock||!life.eye) return; const [a,b]=way.split(','); let {x,z,yaw}=life;
+  if(a==='turn'){const d=b*.15*Math.PI/180, o=flatTurn(d,x-life.eye.x,z-life.eye.z); x=life.eye.x+o[0];z=life.eye.z+o[1];yaw+=d}
+  else{const face=yaw+Math.round((life.cam-yaw)/(Math.PI/2))*Math.PI/2, o=flatTurn(face,a*.01,-b*.01); x+=o[0];z+=o[1]}
+  life.x=x;life.z=z;life.yaw=yaw;life.first=null;
+}
+function finishMatch(){
+  const m=match, [a,b]=m.points, [p,q]=m.marks, fit=fitTwo(a,b,p,q), y=(p.y+q.y)/2; endMatch(); say('');
+  me.floor=me.y=m.level; life={set:true,lock:true,yaw:fit.yaw,x:fit.x,z:fit.z,floor:y,level:m.level,first:null,middle:[(p.x+q.x)/2,y,(p.z+q.z)/2],cam:life.cam}; refresh();
+  hint(fit.off<.005?'The model is in place':`The model is in place, ${Math.round(fit.off*100)} cm difference`);
+}
+// The model stays where the corners put it. The phone corrects that place while it learns the room.
+function locked(f,eye,cam){
+  life.eye={x:eye.x,z:eye.z};
+  if(life.middle){const mine=life, at=life.middle; life.middle=null; const made=APP?native('arAnchor',at.join()).then(()=>({anchorSpace:'held',delete(){native('arAnchor','')}})):f.createAnchor?f.createAnchor(new XRRigidTransform({x:at[0],y:at[1],z:at[2]}),space):null; if(made)made.then(a=>{if(life!==mine||!xr)a.delete();else anchor=a}).catch(()=>{})}
+  const p=anchor&&f.getPose(anchor.anchorSpace,space);
+  if(p){const o=p.transform.position,M=p.transform.matrix,yaw=Math.atan2(M[8],M[10]); if(!life.first)life.first={x:o.x,y:o.y,z:o.z,yaw,to:{x:life.x,z:life.z,yaw:life.yaw,floor:life.floor}};
+    const k=life.first,d=flatTurn(yaw-k.yaw,k.to.x-k.x,k.to.z-k.z); life.yaw=k.to.yaw+yaw-k.yaw;life.x=o.x+d[0];life.z=o.z+d[1];life.floor=k.to.floor+o.y-k.y}
+  const at=flatTurn(-life.yaw,eye.x-life.x,eye.z-life.z); me.x=at[0];me.z=at[1];me.yaw=cam-life.yaw; const c=Math.cos(life.yaw),s=Math.sin(life.yaw);
+  return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,life.x,life.floor-life.level,life.z,1]);
+}
+$('fitGo').onclick=startMatch;
+// The place is remembered relative to the anchor, so Undo also works after the phone has corrected itself.
+$('tuneGo').onclick=()=>{ if(life.tune){$('tuned').click();return} life.tune={see,log:[]}; see=.5; say(''); refresh() };
+$('tuned').onclick=()=>{ if(life.tune) see=life.tune.see; life.tune=null; refresh() };
+$('untune').onclick=()=>{ for(const w of life.tune.log.splice(0).reverse()){const [a,b]=w.way.split(',');if(a==='turn')nudge('turn,'+-b);else{life.x-=w.dx;life.z-=w.dz;life.first=null}} };
+for(const b of document.querySelectorAll('#tune [data-m]')){
+  let timer=0; const step=()=>{if(!life.tune)return stop(); const x=life.x,z=life.z; nudge(b.dataset.m); life.tune.log.push({way:b.dataset.m,dx:life.x-x,dz:life.z-z})}, stop=()=>{clearTimeout(timer);clearInterval(timer);timer=0};
+  b.onpointerdown=e=>{e.preventDefault();stop();step();timer=setTimeout(()=>{timer=setInterval(step,90)},420)}; b.onpointerup=b.onpointercancel=b.onpointerleave=stop; b.onclick=e=>{if(!e.detail)step()}; b.oncontextmenu=e=>e.preventDefault();
+}
+$('see').onclick=()=>{see=see<1?1:.5;refresh()};
+$('matchNo').onclick=()=>{if(match.step==='check'){match.marks=[];match.step='room';showMatch()}else endMatch()};
+$('matchFloor').onclick=()=>{const m=match,i=m.levels.findIndex(l=>Math.abs(l-m.level)<.5); m.level=m.levels[(i+1)%m.levels.length]; m.points=[]; m.note=''; fitPlan(); showMatch()};
+$('matchYes').onclick=()=>{
+  const m=match; if(m.step==='plan'){store.set('match:'+scene.name,{level:m.level,points:m.points}); clearTimeout(m.timer);m.timer=0; m.step='room'; m.marks=[]; showMatch(); return}
+  if(m.step==='room'){ if(!m.aim) return; m.marks.push(steady(m)); m.trail=[]; if(m.marks.length<2){showMatch();return} const d=apart(...m.points); if(Math.abs(d-apart(...m.marks))>Math.max(.1,d*.04)){m.step='check';showMatch();return} }
+  finishMatch();
+};
+{ const el=$('plan'), on=new Map(); let went=0;
+  el.onpointerdown=e=>{try{el.setPointerCapture(e.pointerId)}catch{} if(!on.size)went=0; on.set(e.pointerId,{x:e.clientX,y:e.clientY})};
+  el.onpointermove=e=>{const p=on.get(e.pointerId); if(!p||!match) return; const v=match.view, w=el.clientWidth, h=el.clientHeight, o=[...on].find(([i])=>i!==e.pointerId), move=(ax,ay,bx,by)=>{const a=offPlan(v,w,h,ax,ay),b=offPlan(v,w,h,bx,by);v.x+=a.x-b.x;v.z+=a.z-b.z}; went+=Math.hypot(e.clientX-p.x,e.clientY-p.y);
+    if(went>=10){ if(o){const q=o[1],a=Math.hypot(p.x-q.x,p.y-q.y),b=Math.hypot(e.clientX-q.x,e.clientY-q.y),was=offPlan(v,w,h,q.x,q.y); if(a>10&&b>10){v.s=Math.min(600,Math.max(3,v.s*b/a));const now=offPlan(v,w,h,q.x,q.y);v.x+=was.x-now.x;v.z+=was.z-now.z}} else move(p.x,p.y,e.clientX,e.clientY); planSoon() } p.x=e.clientX;p.y=e.clientY};
+  el.onpointerup=e=>{const had=on.delete(e.pointerId); if(!had||went>=10||on.size||!match) return; const m=match, w=el.clientWidth, h=el.clientHeight, at=offPlan(m.view,w,h,e.clientX,e.clientY), found=cornerNear(at.x,at.z,m.level,Math.max(.12,34/m.view.s)); m.note='';
+    if(!found) m.note='There is no wall corner there. Zoom in and tap closer to one.'; else if(m.points.length<2) m.points.push(found); else m.points[apart(m.points[0],at)<apart(m.points[1],at)?0:1]=found; showMatch()};
+  el.onpointercancel=e=>on.delete(e.pointerId); el.onwheel=e=>{e.preventDefault();match.view.s=Math.min(600,Math.max(3,match.view.s*Math.exp(-e.deltaY*.001)));planSoon()};
 }
 
 // ---- VR: the same walk inside a headset's own browser, such as the Quest's ----
@@ -1075,7 +1242,7 @@ function drivePage(){
   const out=[make('h1','','Google Drive')], main=(t,f)=>{const b=make('button','main',t);b.onclick=f;return b};
   if(driveNote) out.push(make('p','',driveNote));
   if(driveCode) return [...out,make('p','',`Open ${driveCode.page.replace('https://','')}, type this code, sign in and allow AkSketchVr:`),make('p','code',driveCode.code),main('Copy the code and open the page',()=>native('driveOpen',driveCode.page,driveCode.code)),line('Cancel','',()=>{driveCode=null;driveNote='';native('driveStop');refresh()},'')];
-  if(drive==='out') return [...out,make('p','','Sign in once. After that, every project you send from SketchUp appears here, wherever you are.'),main('Sign in with Google',signIn)];
+  if(drive==='out') return [...out,make('p','','Use the same Google account as in SketchUp. After that, every project you send appears here, wherever you are.'),main('Sign in with Google',signIn)];
   if(!drive) return [...out,make('p','','This version of the app cannot use Google Drive.')];
   if(erasing) return [...out,make('p','','Choose the project to delete. It goes to the trash in Google Drive. Copies on your devices stay.'),
     ...driveList.map(p=>item(p,'Sent '+day(p.time),sure===p.id?'Tap again':'Delete',()=>{if(sure!==p.id){sure=p.id;refresh();return} sure='';erasing=false;erase(p)},'wide'+(sure===p.id?' bad':''))),line('Done','',()=>{erasing=false;sure='';refresh()},'')];
@@ -1106,11 +1273,11 @@ function settingsPage(){
   return out;
 }
 
-function openUpdates(){updates=true;sharing=false;say('');refresh();askDrive()}
+function openUpdates(){updates=true;sharing=false;say('');refresh();if(drive==='in')askDrive();else askApp()}
 function updatesPanel(more){
   const out=[make('h1','','Updates')], close=line('Close','',()=>{updates=false;refresh()},'');
-  if(drive!=='in') return [...out,make('p','','New versions of the app come through your Google Drive. Sign in to get them.'),line('Sign in with Google','',()=>{openTab('drive');if(!driveCode)signIn()}),close];
-  if(appNew){out.push(make('p','',appNote||'A newer AkSketchVr is ready, from '+when(appNew)+'.')); const b=make('button','main',appBusy||'Update the app'); b.disabled=!!appBusy; b.onclick=updateApp; out.push(b)}
+  if(appNew){out.push(make('p','',appNote||'A newer AkSketchVr is ready.')); const b=make('button','main',appBusy||'Update the app'); b.disabled=!!appBusy; b.onclick=updateApp; out.push(b)}
+  if(drive==='out') return [...out,make('p','',appNew?'Sign in to see new versions of your projects too.':'The app is up to date. Sign in to see new versions of your projects.'),line('Sign in with Google','',()=>{openTab('drive');if(!driveCode)signIn()}),close];
   out.push(...more.map(p=>item(p,source(p),icon('iDown',21),()=>copy(p))));
   if(driveBusy) out.push(make('p','','Looking in your Google Drive…')); else if(driveNote) out.push(make('p','',driveNote)); else if(!appNew&&!more.length) out.push(make('p','','The app and all your projects are up to date.'));
   return [...out,close];
