@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta name="robots" content="noindex">
+<script>window.AkShare={api:'https://www.googleapis.com',key:'AIzaSyAxYOpSseQ2NTT9V-_2xs-i9Ohv4yeTb58'}</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#172728">
+<title>AkSketchVr</title>
+<style>
+:root{--ink:#172728;--panel:#172728f2;--mint:#7fdcc0;--paper:#ddd9d0;--stone:#ddd9d0;--deep:#14201f;--text:#f3f7f6;--soft:#b4c4c1;--line:#ffffff24}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--paper);font:16px/1.4 system-ui,"Segoe UI",Roboto,sans-serif;color:var(--text)}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#ui{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;pointer-events:none;overflow:hidden}
+#stage{position:absolute;inset:0;touch-action:none;pointer-events:auto}
+body.ar canvas{visibility:hidden}
+button{font:inherit;color:inherit;background:none;border:0;min-height:48px;padding:0 14px;border-radius:10px;cursor:pointer}
+button:focus-visible,input:focus-visible{outline:2px solid var(--mint);outline-offset:2px}
+header,#bar{position:relative;pointer-events:auto;background:var(--panel);display:flex;align-items:center;gap:4px}
+header{margin:calc(10px + env(safe-area-inset-top)) 10px 0;border-radius:12px;padding:0 4px;align-self:flex-start;max-width:calc(100% - 20px)}
+header button{display:flex;align-items:center;gap:10px;min-width:0;text-align:left}
+header b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:600}
+header span{color:var(--mint);white-space:nowrap;font-variant-numeric:tabular-nums}
+#foot{position:relative;display:flex;flex-direction:column;gap:8px;padding:0 10px calc(10px + env(safe-area-inset-bottom));width:100%;max-width:560px;margin:0 auto}
+#bar{border-radius:14px;padding:6px;justify-content:space-between}
+#bar button{flex:1;padding:0 6px}
+#bar button[aria-expanded=true]{color:var(--mint)}
+#go{background:var(--mint);color:var(--ink);font-weight:650;flex:1.4!important}
+#go:disabled{background:#4a5a59;color:#dfe8e6;cursor:default}
+#say{align-self:center;background:var(--panel);border-radius:10px;padding:10px 16px;text-align:center;max-width:100%}
+#say:empty{display:none}
+.sheet{pointer-events:auto;background:var(--panel);border-radius:14px;padding:14px;max-height:52vh;overflow:auto}
+.sheet h2{margin:0 0 8px;font-size:16px;font-weight:600;color:var(--mint)}
+.sheet p{margin:0;color:var(--soft)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.grid button{border:1px solid var(--line)}
+.grid button[aria-pressed=true]{background:var(--mint);color:var(--ink);border-color:var(--mint);font-weight:650}
+.row{display:flex;width:100%;justify-content:space-between;align-items:center;gap:16px;padding:0 4px;border-radius:0;border-top:1px solid var(--line);text-align:left}
+.row:first-of-type{border-top:0}
+.row span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.row span:last-child{color:var(--mint);white-space:nowrap}
+.row.off span{color:var(--soft)}
+label{display:flex;justify-content:space-between;margin-bottom:4px}
+input[type=range]{width:100%;height:44px;margin:0;accent-color:var(--mint)}
+#phone{position:absolute;right:16px;top:76px;width:264px;pointer-events:auto;background:var(--panel);border-radius:14px;padding:16px}
+#phone h2{margin:0 0 10px;font-size:16px;color:var(--mint)}
+#phone canvas{position:static;width:232px;height:232px;border-radius:8px;image-rendering:pixelated}
+#phone p{margin:10px 0 0;font-size:14px;color:var(--soft);overflow-wrap:anywhere}
+#phone p b{color:var(--text);font-weight:600;user-select:all}
+.top{position:relative;display:flex;gap:8px;align-items:flex-start;justify-content:space-between;max-width:100%}
+#live{position:absolute;inset:0;background:#0d1718;pointer-events:auto;display:flex;flex-direction:column}
+#live>div:first-child{display:flex;justify-content:space-between;align-items:center;padding:calc(6px + env(safe-area-inset-top)) 10px 6px 20px}
+#live b{font-weight:600}
+#live>div:first-child button{border:1px solid var(--line)}
+#screen{flex:1;min-height:0;position:relative;display:grid;place-items:center}
+#screen img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+#screen p{margin:0;padding:24px;max-width:36em;text-align:center;color:var(--soft)}
+@media(max-height:520px){#live>div:first-child{position:absolute;z-index:1;right:0;top:0}#live b{display:none}#live>div:first-child button{background:var(--panel)}#live button[aria-expanded=true]{background:var(--mint)!important}}
+#walk{position:absolute;inset:0}
+.over{position:absolute;left:10px;right:10px;top:calc(10px + env(safe-area-inset-top));display:flex;justify-content:space-between;gap:8px}
+.over div{display:flex;gap:8px}
+.over button{white-space:nowrap;pointer-events:auto;background:var(--panel);border-radius:12px}
+@media(max-width:400px){.over button{padding-left:9px;padding-right:9px}.over,.over div{gap:6px}}
+.over button[aria-pressed=true],.over button[aria-expanded=true],#live button[aria-expanded=true]{background:var(--mint);color:var(--ink);font-weight:650}
+.over button:disabled{color:#8fa09d}
+.stick{position:absolute;bottom:calc(26px + env(safe-area-inset-bottom));width:128px;height:128px;border-radius:50%;background:#17272873;border:2px solid #ffffff59;pointer-events:auto;touch-action:none}
+.stick i{position:absolute;left:36px;top:36px;width:52px;height:52px;border-radius:50%;background:#f3f7f6d9;box-shadow:0 1px 4px #0006}
+#stickL{left:calc(20px + env(safe-area-inset-left))}#stickR{right:calc(20px + env(safe-area-inset-right))}
+body.walk .top,body.walk #bar,body.walk #phone{display:none}
+body.walk #foot{padding-bottom:calc(172px + env(safe-area-inset-bottom));margin-top:auto}
+body.walk #sheet,#liveSheet{position:fixed;right:10px;top:calc(68px + env(safe-area-inset-top));width:min(300px,72vw);max-height:calc(100% - 250px);min-height:0}
+body.walk #sheet{max-height:max(180px,calc(100vh - 260px))}
+#liveSheet{max-height:calc(100vh - 90px);z-index:2}
+#live>div:first-child span{display:flex;gap:8px}
+@media(max-height:520px){body.walk #sheet{right:calc(170px + env(safe-area-inset-right));max-height:calc(100vh - 84px)}}
+html:has(body.ar),body.ar{background:transparent}
+.pair{display:flex;gap:8px;margin-top:10px}
+.pair input{flex:1;min-width:0;min-height:48px;font:inherit;font-size:20px;letter-spacing:.18em;padding:0 12px;border-radius:10px;border:1px solid var(--line);background:#0d1718;color:var(--text)}
+.pair button{background:var(--mint);color:var(--ink);font-weight:650}
+.code{font-size:28px;letter-spacing:.12em;user-select:text;-webkit-user-select:text}
+.sheet h2:not(:first-child){margin-top:18px}
+.top header:first-child{flex:0 1 auto;min-width:0}#eye{flex:none}
+#chev{font-style:normal;font-size:24px;line-height:1;color:var(--mint);margin-top:-4px}
+.ic{fill:none;stroke:currentColor;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round}
+#home{position:absolute;inset:0;pointer-events:auto;display:grid;grid-template:auto minmax(0,1fr) auto/minmax(0,1fr);background:#101b1b;color:#f2f6f4;overflow:hidden}
+#home button{border-radius:24px}
+#home svg{display:block;flex:none}
+#hero{position:relative;height:50vh;min-height:300px;background:var(--stone);color:var(--deep);border-radius:0 0 34px 34px;overflow:hidden;display:flex;flex-direction:column}
+.hbar{display:flex;align-items:center;gap:10px;padding:calc(14px + env(safe-area-inset-top)) 18px 0 22px}
+.hbar b{flex:1;font-size:18px;font-weight:650}
+#upd{position:relative;display:flex;align-items:center;gap:8px;background:var(--deep);color:#fff;font-weight:600;font-size:15px;padding:0 18px}
+#upd i{position:absolute;right:0;top:-1px;width:16px;height:16px;border-radius:50%;background:#d9622b;border:3px solid var(--stone)}
+#heroShow{flex:1;min-height:0;display:grid;place-items:center;padding:6px 14px;cursor:pointer}
+#heroShow>*{grid-area:1/1;max-width:100%;max-height:100%;width:100%;height:100%;min-height:0;object-fit:contain}
+#heroShow svg{width:auto;height:min(56%,190px)}
+.hcap{display:flex;align-items:center;gap:14px;padding:4px 18px 18px 22px;min-height:78px}
+.hcap div{flex:1;min-width:0}
+.hcap h1{margin:0;font-size:24px;line-height:1.15;font-weight:700;letter-spacing:-.01em;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.hcap p{margin:3px 0 0;color:#5c6461;font-size:15px}
+#heroOpen{background:var(--mint);color:var(--deep);font-weight:650;font-size:17px;min-height:52px;border-radius:26px;padding:0 24px;flex:none}
+#home.stuck .hcap{flex-direction:column;align-items:center;text-align:center;gap:18px;padding-bottom:calc(30px + env(safe-area-inset-bottom))}
+#heroShare{border:2px solid #14201f40;color:var(--deep);width:52px;min-height:52px;border-radius:26px;padding:0;display:grid;place-items:center;flex:none}
+#heroBar{height:4px;margin:0 22px 22px;border-radius:2px;background:#1420201f;overflow:hidden}
+#heroBar i{display:block;height:100%;width:0;background:var(--deep);border-radius:2px;transition:width .25s linear}
+#page,#panel{scrollbar-width:none}
+#page{overflow:auto;padding:12px 18px 18px;overscroll-behavior:contain}
+#page h2,#panel h2{margin:22px 0 6px;font-size:16px;font-weight:600;color:var(--mint)}
+#page h1,#panel h1{margin:calc(10px + env(safe-area-inset-top)) 0 12px;font-size:30px;font-weight:700;letter-spacing:-.01em}
+#page p,#panel p{margin:4px 0 10px;color:#a9bab7}
+#home .item{display:flex;align-items:center;gap:16px;width:100%;min-height:64px;padding:8px 0;text-align:left;border-radius:16px}
+#home .item .pic{width:104px;height:80px;border-radius:15px;background:var(--stone);flex:none;display:grid;place-items:center;padding:5px;color:#8b9a97}
+#home .item img{width:94px;height:70px;object-fit:contain}
+#home .item .txt{flex:1;min-width:0}
+#home .item b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:17px;line-height:1.25;font-weight:600;overflow-wrap:anywhere}
+#home .item small{display:block;margin-top:3px;font-size:14px;color:#a9bab7}
+#home .item .end{flex:none;display:grid;place-items:center;min-width:46px;height:46px;border-radius:23px;background:#20302f;color:var(--mint);font-size:15px;font-weight:600}
+#home .item .end.wide{padding:0 16px}#home .item .end.bad{background:#d9622b;color:#fff}
+#home .item .end.plain{background:none;color:#a9bab7;font-weight:400}
+#home .line{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;min-height:56px;padding:8px 0;text-align:left;border-radius:0;border-top:1px solid #253433}
+#home .line small{display:block;font-size:14px;color:#a9bab7}
+#home .line svg{color:#a9bab7}
+#home .main{display:block;width:100%;min-height:54px;border-radius:27px;background:var(--mint);color:var(--deep);font-weight:650;margin:14px 0 6px}
+#page .code{font-size:34px;font-weight:650;color:#fff;letter-spacing:.1em;margin:16px 0;user-select:text;-webkit-user-select:text}
+#tabs{display:flex;border-top:1px solid #253433;padding:6px 8px calc(8px + env(safe-area-inset-bottom))}
+#tabs button{flex:1;min-height:58px;padding:4px;font-size:13.5px;font-weight:600;color:#a9bab7}
+#tabs svg{margin:0 auto 4px}
+#tabs button[aria-current=page]{color:var(--mint)}
+#shade{position:absolute;inset:0;background:#0a1212a6;display:flex;flex-direction:column;justify-content:flex-end}
+#panel{background:#1a2827;border-radius:30px 30px 0 0;padding:8px 20px calc(18px + env(safe-area-inset-bottom));max-height:82%;overflow:auto;animation:rise .28s cubic-bezier(.2,.8,.2,1)}
+#panel h1{margin:14px 0 6px;font-size:25px}
+@keyframes rise{from{transform:translateY(60px);opacity:0}}
+#home.busy,#home.boot{background:var(--stone)}
+#home.busy #hero,#home.boot #hero{height:100vh;border-radius:0}
+#home.busy #page,#home.boot #page,#home.busy #tabs,#home.boot #tabs,#home.busy #upd,#home.boot #upd,#home.busy #heroOpen,#home.busy #heroShare,#home.boot #heroShare,#home.boot #heroOpen,#home.boot .hcap,#home.boot .hbar{display:none}
+#home.busy .hcap{text-align:center;padding:0 24px 26px;min-height:150px}
+#home.busy .hcap h1{font-size:30px}
+#home:not(.projects):not(.busy):not(.boot) #hero{display:none}
+#home:not(.projects):not(.busy):not(.boot){grid-template-rows:minmax(0,1fr) auto}
+body.home{background:#101b1b}
+body.home #view,body.home #stage,body.home #bar,body.home .top,body.home #sheet,body.home #phone{display:none}
+body.home #foot{position:absolute;left:0;right:0;bottom:calc(84px + env(safe-area-inset-bottom));z-index:2}
+body.home #say{background:#f2f6f4;color:var(--deep);border-radius:18px}
+body.home:has(#home.busy) #say,body.home:has(#home.boot) #say:not(.bad){display:none}
+@media(min-aspect-ratio:1/1){
+  #home.projects:not(.busy):not(.boot){grid-template:minmax(0,1fr) auto/minmax(0,46%) minmax(0,1fr)}
+  #home.projects:not(.busy):not(.boot) #hero{grid-row:1/3;height:100vh;min-height:0;border-radius:0 34px 34px 0;padding-left:env(safe-area-inset-left)}
+  #home:not(.projects) #page{width:min(100%,680px);margin:0 auto}
+  #panel{width:min(100%,560px);align-self:center}
+  body.home #foot{bottom:20px}
+}
+@media(prefers-reduced-motion:reduce){#panel{animation:none}}
+[hidden]{display:none!important}
+@media(max-width:760px),(max-height:520px){#phone{display:none}}
+</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<div id="ui">
+  <div id="stage"></div>
+  <div class="top"><header><button id="title" aria-expanded="false"><i id="chev" aria-hidden="true" hidden>‹</i><b id="name">AkSketchVr</b><span id="ratio"></span></button></header><header id="eye"><button id="watch">Preview</button></header></div>
+  <aside id="phone" hidden><h2>Open on your phone</h2><canvas id="qr" width="37" height="37" role="img" aria-label="QR code with the phone address"></canvas><p>Same Wi-Fi, in Chrome: <b id="link"></b></p><p id="appcode" hidden>In the AkSketchVr app, type the code <b></b></p><p>Chrome warns about the connection because this PC made its own certificate. Check the address, then tap Advanced and Proceed.</p></aside>
+  <div id="foot">
+    <div id="say" role="status">Loading…</div>
+    <div id="sheet" class="sheet" hidden></div>
+    <div id="bar">
+      <button data-open="scale" aria-expanded="false">Scale</button>
+      <button data-open="section" aria-expanded="false">Section</button>
+      <button data-open="layers" aria-expanded="false">Layers</button>
+      <button id="move" hidden>Move</button>
+      <button id="enter" disabled>Walk</button>
+      <button id="go" disabled>AR</button>
+      <button id="vr" hidden>VR</button>
+    </div>
+  </div>
+  <section id="home" class="projects boot" aria-label="Main menu" hidden>
+    <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+      <symbol id="iMark" viewBox="30 28 48 54"><path fill="#7fdcc0" d="M54,30L76,42L54,54L32,42Z"/><path fill="#fff" d="M32,45L52.5,56.2L52.5,79L32,67.8Z"/><path fill="#8b9a97" d="M76,45L55.5,56.2L55.5,79L62,75.4L62,62.5L69,58.7L69,71.6L76,67.8Z"/></symbol>
+      <symbol id="iTurn" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.6-5.9M20 3v5h-5"/></symbol>
+      <symbol id="iDown" viewBox="0 0 24 24"><path d="M12 4v11m-5-4.500 5 5 5-5M5 20h14"/></symbol>
+      <symbol id="iHouse" viewBox="0 0 24 24"><path d="M4 10.500 12 4l8 6.500V20h-5.500v-5.500h-5V20H4Z"/></symbol>
+      <symbol id="iCloud" viewBox="0 0 24 24"><path d="M7 18.500a4.500 4.500 0 0 1-.4-9 5.800 5.800 0 0 1 11.100 1.200 3.900 3.900 0 0 1-.4 7.800Z"/></symbol>
+      <symbol id="iSet" viewBox="0 0 24 24"><path d="M4 7h8.500m5 0H20M4 17h2.500m5 0H20"/><circle cx="15" cy="7" r="2.500"/><circle cx="9" cy="17" r="2.500"/></symbol>
+      <symbol id="iShare" viewBox="0 0 24 24"><path d="M12 15V4m-4.500 4L12 3.500 16.500 8M7 11.500H5V20h14v-8.500h-2"/></symbol>
+      <symbol id="iNext" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol></defs></svg>
+    <div id="hero">
+      <div class="hbar"><svg width="32" height="36" aria-hidden="true"><use href="#iMark"/></svg><b>AkSketchVr</b><button id="upd"><svg class="ic" width="18" height="18" aria-hidden="true"><use href="#iTurn"/></svg>Update<i id="updDot" hidden></i></button></div>
+      <div id="heroShow"><svg id="heroMark" viewBox="30 28 48 54" aria-hidden="true"><use href="#iMark" x="30" y="28" width="48" height="54"/></svg><img id="heroPic" alt="" hidden></div>
+      <div class="hcap"><div><h1 id="heroName"></h1><p id="heroSub" role="status"></p></div><button id="heroShare" aria-label="Share with a client" hidden><svg class="ic" width="22" height="22" aria-hidden="true"><use href="#iShare"/></svg></button><button id="heroOpen">Open</button></div>
+      <div id="heroBar" hidden><i></i></div>
+    </div>
+    <div id="page"></div>
+    <nav id="tabs" aria-label="Main menu" hidden></nav>
+    <div id="shade" hidden><div id="panel" role="dialog" aria-label="Updates"></div></div>
+  </section>
+  <section id="walk" aria-label="Walk" hidden>
+    <div class="over"><button id="leave">Back</button><div><button id="tilt" aria-pressed="false" aria-label="Look around by turning the phone">Turn</button><button id="inside">AR</button><button id="size" aria-expanded="false" hidden>Scale</button><button id="vrIn" hidden>VR</button><button id="bump" aria-expanded="false">Collision</button><button id="tags" aria-expanded="false">Layers</button></div></div>
+    <div id="stickL" class="stick" role="img" aria-label="Thumbstick to walk"><i></i></div><div id="stickR" class="stick" role="img" aria-label="Thumbstick to look around"><i></i></div>
+  </section>
+  <section id="live" aria-label="Preview" hidden><div><b id="who"></b><span><button id="back">Close</button><button id="liveTags" aria-expanded="false">Layers</button></span></div><div id="liveSheet" class="sheet" hidden></div><div id="screen"><img id="feed" alt="Live view of the open walk" hidden><p id="wait"></p></div></section>
+</div>
+<script>
+'use strict';
+const $=id=>document.getElementById(id), canvas=$('view'), ui=$('ui'), stage=$('stage');
+const gl=canvas.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlpha:true});
+const SCALES=[200,150,100,50,25,20,1]; // 1 is life size: in AR you stand inside.
+const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
+let scene=null, model=null, projects=[], current='', open='', dirty=true;
+let ratio=store.get('ratio',50); if(!SCALES.includes(ratio)) ratio=50;
+let cut=Infinity, hidden=new Set();
+let orbit={yaw:.6,pitch:.8,dist:20,x:0,y:0,z:0};
+let xr=null, space=null, hits=null, anchor=null, placing=true, aim=null, spot={x:0,y:0,z:0,yaw:0};
+let arState='checking';
+
+// The phone starts on the main menu: the logo and the projects. While a project loads, only the logo and the progress
+// are there. The preview on the PC itself still opens the first project right away.
+// A client opens this page with a link to one shared project. Website/build.ps1 makes that copy of the page.
+const CLIENT=window.AkShare||null;
+const MENU=!CLIENT&&(!!window.AkApp||!['127.0.0.1','localhost'].includes(location.hostname)); let home=MENU||!!CLIENT, noAR='';
+document.body.classList.toggle('home',home); $('home').hidden=!home;
+
+// ---- the Android app ----
+// The same page runs in Chrome and inside the app. In the app, projects come from the phone, ARCore replaces the
+// browser's AR, and the phone itself draws the camera picture and the model while this page stays transparent.
+const APP=window.AkApp||null, calls=new Map(); let callId=0, arSession=null, drawn=null;
+const native=(what,a='',b='')=>new Promise((ok,no)=>{const i=++callId;calls.set(i,[ok,no]);APP.call(i,what,String(a),String(b))});
+window.__done=(i,good,text)=>{const c=calls.get(i);calls.delete(i);if(c)good?c[0](text):c[1](Error(text))};
+window.__progress=()=>{};
+const spotAt=p=>({transform:{matrix:[1,0,0,0,0,1,0,0,0,0,1,0,p[0],p[1],p[2],1],position:{x:p[0],y:p[1],z:p[2]}}});
+const appXR={isSessionSupported:async()=>await native('arCheck')==='ready',requestSession:async()=>{
+  await native('arStart',current); let ended=null;
+  return arSession={next:null,renderState:{baseLayer:{framebuffer:null,getViewport:()=>({x:0,y:0,width:1,height:1})}},requestReferenceSpace:async t=>t,requestHitTestSource:async()=>({}),
+    requestAnimationFrame(f){this.next=f},addEventListener(n,f){ended=f},end(){if(arSession!==this)return;arSession=null;native('arStop');if(ended)ended()}};
+}};
+// The phone calls this for every camera picture and draws whatever it returns.
+window.__xr=(cam,hit,held)=>{
+  const s=arSession; if(!s||!s.next) return null; const go=s.next; s.next=null; drawn=null;
+  const pose={transform:{matrix:cam,position:{x:cam[12],y:cam[13],z:cam[14]}},views:[{projectionMatrix:null,transform:{inverse:{matrix:null}}}]};
+  const spotHit=hit&&{getPose:()=>spotAt(hit),createAnchor:async()=>{await native('arAnchor',hit.join());return {anchorSpace:'held',delete(){native('arAnchor','')}}}};
+  go(performance.now(),{session:s,getViewerPose:()=>pose,getHitTestResults:()=>hit?[spotHit]:[],getPose:()=>held?spotAt(held):null}); return drawn;
+};
+window.__xrEnd=why=>{if(xr){xr.end();say(why||'')}};
+window.__back=()=>{if(xr)xr.end();else if(!$('live').hidden)$('back').click();else if(home){if(busy||boot)return false;if(updates||sharing)updates=sharing=false;else if(removing||erasing||pairing||picking){removing=erasing=pairing=picking=false;sure=''}else if(tab!=='projects')tab='projects';else return false;say('');document.activeElement?.blur();refresh()}else if(open){open='';refresh()}else if(inside)leaveWalk();else if(MENU&&model)goHome();else return false;return true};
+const XR=APP?appXR:navigator.xr;
+
+// ---- small matrix helpers, column-major ----
+const mul=(a,b)=>{const o=new Float32Array(16);for(let c=0;c<4;c++)for(let r=0;r<4;r++){let s=0;for(let k=0;k<4;k++)s+=a[k*4+r]*b[c*4+k];o[c*4+r]=s}return o};
+const perspective=(fov,asp,n,f)=>{const t=1/Math.tan(fov/2);return new Float32Array([t/asp,0,0,0, 0,t,0,0, 0,0,(f+n)/(n-f),-1, 0,0,2*f*n/(n-f),0])};
+const lookAt=(e,t)=>{let z=norm([e[0]-t[0],e[1]-t[1],e[2]-t[2]]),x=norm(cross([0,1,0],z)),y=cross(z,x);return new Float32Array([x[0],y[0],z[0],0,x[1],y[1],z[1],0,x[2],y[2],z[2],0,-dot(x,e),-dot(y,e),-dot(z,e),1])};
+const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]], dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
+const norm=v=>{const l=Math.hypot(...v)||1;return v.map(n=>n/l)};
+
+// ---- drawing ----
+const VS=`#version 300 es
+layout(location=0) in vec3 at; layout(location=1) in vec2 uv;
+uniform mat4 mvp; uniform vec3 low, unit; out vec3 p; out vec2 t;
+void main(){ p=low+at*unit; t=uv; gl_Position=mvp*vec4(p,1.); }`;
+// Faces are flat in SketchUp, so the normal comes from the surface itself. Light follows the view, as in SketchUp.
+const FS=`#version 300 es
+precision highp float; in vec3 p; in vec2 t; out vec4 o;
+uniform vec4 tint; uniform vec3 back, eye; uniform float cut; uniform int kind; uniform sampler2D tex;
+void main(){
+  if(kind==2){ vec2 d=abs(t-.5)*2.; float a=(1.-smoothstep(.55,1.,d.x))*(1.-smoothstep(.55,1.,d.y)); o=vec4(0.,0.,0.,.42*a); return; }
+  if(kind==3){ vec2 d=min(t,1.-t)/fwidth(t); float e=1.-smoothstep(2.,4.,min(d.x,d.y)); float a=mix(.22,1.,e); o=vec4(tint.rgb*a,a); return; }
+  if(kind==4){ o=texture(tex,t); return; }
+  if(kind==5){ o=tint; return; }
+  if(p.y>cut) discard;
+  vec4 c=tint; if(kind==1) c*=texture(tex,t);
+  if(tint.a>.99){ if(c.a<.5) discard; c.a=1.; }
+  vec3 n=normalize(cross(dFdx(p),dFdy(p))); if(dot(n,eye-p)<0.) n=-n;
+  float s=.40+.80*max(0.,dot(n,back));
+  o=vec4(min(c.rgb*s,vec3(1.))*c.a,c.a);
+}`;
+function program(){
+  const p=gl.createProgram();
+  for(const [type,src] of [[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,FS]]){const s=gl.createShader(type);gl.shaderSource(s,src);gl.compileShader(s);if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(s));gl.attachShader(p,s)}
+  gl.linkProgram(p); const u={}; for(const n of ['mvp','low','unit','tint','back','eye','cut','kind','tex'])u[n]=gl.getUniformLocation(p,n);
+  return {p,u};
+}
+function shape(points,uvs,index){
+  const vao=gl.createVertexArray(); gl.bindVertexArray(vao);
+  const a=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,a); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(points),gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0);
+  if(uvs){const b=gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER,b); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(uvs),gl.STATIC_DRAW); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,2,gl.FLOAT,false,0,0)}
+  const i=gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,i); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint32Array(index),gl.STATIC_DRAW);
+  gl.bindVertexArray(null); return {vao,count:index.length};
+}
+let prog,slab,flat;
+function setup(){
+  prog=program();
+  slab=shape([0,0,0,1,0,0,1,1,0,0,1,0,0,0,1,1,0,1,1,1,1,0,1,1],null,[0,1,2,0,2,3,4,6,5,4,7,6,0,4,5,0,5,1,3,2,6,3,6,7,0,3,7,0,7,4,1,5,6,1,6,2]);
+  flat=shape([0,0,0,1,0,0,1,0,1,0,0,1],[0,0,1,0,1,1,0,1],[0,1,2,0,2,3]);
+}
+const EDGE=.6, THICK=.5; // The board under the model, in full-size metres.
+function bounds(){const l=scene.low,h=scene.high;return {cx:(l[0]+h[0])/2,cz:(l[2]+h[2])/2,w:h[0]-l[0]+EDGE*2,d:h[2]-l[2]+EDGE*2,base:l[1]-THICK-.02}}
+
+// The model is cut into blocks of a few metres, so only what is in view gets drawn.
+const multi=gl&&gl.getExtension('WEBGL_multi_draw'), BLOCK=2.5;
+function chop(mesh,s){
+  const at=new Uint16Array(mesh,0,s.vertices*8), from=new Uint32Array(mesh,s.vertices*16,s.indices), to=new Uint32Array(s.indices), k=s.unit/BLOCK/3, nx=Math.ceil((s.high[0]-s.low[0])/BLOCK)+1, ny=Math.ceil((s.high[1]-s.low[1])/BLOCK)+1;
+  const draws=s.draws.map(d=>{
+    const n=d.count/3, cell=new Uint32Array(n), size=new Map();
+    for(let i=0;i<n;i++){const a=from[d.start+i*3]*8,b=from[d.start+i*3+1]*8,c=from[d.start+i*3+2]*8, id=Math.floor((at[a]+at[b]+at[c])*k)+nx*(Math.floor((at[a+1]+at[b+1]+at[c+1])*k)+ny*Math.floor((at[a+2]+at[b+2]+at[c+2])*k)); cell[i]=id; size.set(id,(size.get(id)||0)+3)}
+    const next=new Map(), blocks=[]; let o=d.start; for(const [id,count] of [...size].sort((p,q)=>p[0]-q[0])){const b={start:o,count,box:[65535,65535,65535,0,0,0]};blocks.push(b);next.set(id,[o,b.box]);o+=count}
+    for(let i=0;i<n;i++){const t=next.get(cell[i]),box=t[1]; for(let j=0;j<3;j++){const v=from[d.start+i*3+j];to[t[0]++]=v; for(let a=0;a<3;a++){const x=at[v*8+a];if(x<box[a])box[a]=x;if(x>box[a+3])box[a+3]=x}}}
+    for(const b of blocks)b.box=b.box.map((v,i)=>s.low[i%3]+v*s.unit);
+    return {...d,blocks};
+  });
+  return {index:to,draws};
+}
+let shown=0;
+const starts=new Int32Array(8192), counts=new Int32Array(8192);
+function drawBlocks(d,m){
+  let n=0,end=-1;
+  for(const b of d.blocks){
+    const q=b.box; let out=false;
+    for(let i=0;i<6&&!out;i++){const r=i>>1,g=i&1?-1:1,x=m[3]+g*m[r],y=m[7]+g*m[4+r],z=m[11]+g*m[8+r],w=m[15]+g*m[12+r]; out=x*(x>0?q[3]:q[0])+y*(y>0?q[4]:q[1])+z*(z>0?q[5]:q[2])+w<0}
+    if(out) continue; shown+=b.count/3; if(b.start===end) counts[n-1]+=b.count; else {if(n===8192)break;starts[n]=b.start*4;counts[n++]=b.count} end=b.start+b.count;
+  }
+  if(!n) return; if(multi&&n>1) multi.multiDrawElementsWEBGL(gl.TRIANGLES,counts,0,gl.UNSIGNED_INT,starts,0,n); else for(let i=0;i<n;i++)gl.drawElements(gl.TRIANGLES,counts[i],gl.UNSIGNED_INT,starts[i]);
+}
+
+// place: model-to-world matrix. View and projection come from the orbit camera or the phone's camera.
+function paint(proj,view,place,options){
+  if(!options.inside) fillCut();
+  if(APP&&xr){drawn={at:[...place],cut:Math.min(cut,1e9),off:[...model.off],shadow:!!options.shadow,outline:!!options.outline,step:!!options.step,inside:!!options.inside,cap:cap.count>0}; if(cap.count&&!cap.sent){cap.sent=true;const b=new Uint8Array(cap.at.buffer);let t='';for(let i=0;i<b.length;i+=32768)t+=String.fromCharCode(...b.subarray(i,i+32768));native('arCap',btoa(t)).catch(()=>{})} return}
+  const u=prog.u, mv=mul(view,place), mvp=mul(proj,mv), k=Math.hypot(mv[0],mv[1],mv[2]), b=bounds();
+  // Camera position and backward direction in model space.
+  const back=[mv[2]/k,mv[6]/k,mv[10]/k], tr=[mv[12],mv[13],mv[14]], eye=[0,1,2].map(i=>-(mv[i*4]*tr[0]+mv[i*4+1]*tr[1]+mv[i*4+2]*tr[2])/(k*k));
+  gl.useProgram(prog.p); gl.enable(gl.DEPTH_TEST); gl.frontFace(gl.CW); gl.cullFace(gl.BACK); gl.disable(gl.CULL_FACE); gl.disable(gl.BLEND); gl.depthMask(true); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+  gl.uniformMatrix4fv(u.mvp,false,mvp); gl.uniform3fv(u.back,back); gl.uniform3fv(u.eye,eye); gl.uniform1i(u.tex,0); gl.activeTexture(gl.TEXTURE0);
+  if(options.shadow){
+    gl.enable(gl.BLEND); gl.depthMask(false); gl.uniform1i(u.kind,2);
+    gl.uniform3f(u.low,b.cx-b.w*.62,b.base,b.cz-b.d*.62); gl.uniform3f(u.unit,b.w*1.24,1,b.d*1.24);
+    gl.bindVertexArray(flat.vao); gl.drawElements(gl.TRIANGLES,flat.count,gl.UNSIGNED_INT,0); gl.disable(gl.BLEND); gl.depthMask(true);
+  }
+  if(options.outline||options.step){
+    gl.enable(gl.BLEND); gl.uniform1i(u.kind,3); gl.uniform4f(u.tint,.5,.86,.75,1);
+    if(options.step){gl.uniform3f(u.low,-.3,0,-.3); gl.uniform3f(u.unit,.6,1,.6)}
+    else{gl.uniform3f(u.low,b.cx-b.w/2,b.base,b.cz-b.d/2); gl.uniform3f(u.unit,b.w,1,b.d)}
+    gl.bindVertexArray(flat.vao); gl.drawElements(gl.TRIANGLES,flat.count,gl.UNSIGNED_INT,0); gl.disable(gl.BLEND); return;
+  }
+  gl.uniform1i(u.kind,0); gl.uniform1f(u.cut,1e9); gl.uniform4f(u.tint,.914,.894,.855,1);
+  if(!options.inside){
+  if(!options.bare){gl.uniform3f(u.low,b.cx-b.w/2,b.base,b.cz-b.d/2); gl.uniform3f(u.unit,b.w,THICK,b.d); gl.bindVertexArray(slab.vao); gl.drawElements(gl.TRIANGLES,slab.count,gl.UNSIGNED_INT,0)}
+  gl.uniform1f(u.cut,Math.min(cut,1e9)); }
+  gl.uniform3fv(u.low,scene.low); gl.uniform3f(u.unit,scene.unit,scene.unit,scene.unit); gl.bindVertexArray(model.vao);
+  if(!options.inside&&cap.count){gl.uniform1i(u.kind,5);gl.uniform4f(u.tint,.05,.05,.05,1);gl.bindVertexArray(cap.vao);gl.drawArrays(gl.TRIANGLES,0,cap.count);gl.bindVertexArray(model.vao)}
+  for(const glass of [false,true]){
+    if(glass){gl.enable(gl.BLEND);gl.depthMask(false)}
+    let last=-1, cull=null;
+    for(const d of model.draws){
+      const m=scene.materials[d.mat]; if((m.alpha<.99)!==glass||model.off.has(d.layer)) continue;
+      if(d.mat!==last){last=d.mat; const tex=model.textures[d.mat], c=m.color;
+        gl.uniform1i(u.kind,tex?1:0); if(tex){gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform4f(u.tint,1,1,1,m.alpha)}else gl.uniform4f(u.tint,c[0]/255,c[1]/255,c[2]/255,m.alpha)}
+      if(d.both!==cull){cull=d.both; cull?gl.disable(gl.CULL_FACE):gl.enable(gl.CULL_FACE)}
+      drawBlocks(d,mvp);
+    }
+  }
+  gl.disable(gl.BLEND); gl.depthMask(true); gl.disable(gl.CULL_FACE); gl.bindVertexArray(null);
+}
+// Model metres to the board's underside at a point on the table.
+function placeAt(s,k){const b=bounds(),c=Math.cos(s.yaw)*k,n=Math.sin(s.yaw)*k;
+  return new Float32Array([c,0,-n,0, 0,k,0,0, n,0,c,0, s.x-c*b.cx-n*b.cz, s.y-k*b.base, s.z+n*b.cx-c*b.cz, 1])}
+
+let lastDraw=0; const ONE=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]);
+function drawDesk(){
+  if(xr) return; requestAnimationFrame(drawDesk);
+  const r=Math.min(devicePixelRatio||1,2), w=Math.round(innerWidth*r), h=Math.round(innerHeight*r);
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;dirty=true}
+  const now=performance.now(), dt=Math.min(.05,(now-lastDraw)/1000); lastDraw=now;
+  if(inside){stride(dt);dirty=true}
+  if(!dirty) return; dirty=false;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,w,h); gl.clearColor(.867,.851,.816,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  if(!model) return;
+  if(inside){
+    const asp=w/h, fov=asp>=1?1.2:Math.min(1.65,2*Math.atan(.613/asp));
+    paint(perspective(fov,asp,.04,300),viewOf(look(),[me.x,me.y+EYE,me.z]),ONE,{inside:true}); return;
+  }
+  const o=orbit, t=[o.x,o.y,o.z], e=[t[0]+o.dist*Math.cos(o.pitch)*Math.sin(o.yaw),t[1]+o.dist*Math.sin(o.pitch),t[2]+o.dist*Math.cos(o.pitch)*Math.cos(o.yaw)];
+  paint(perspective(.7,w/h,o.dist*.02,o.dist*12),lookAt(e,t),new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]),{});
+}
+function frameModel(){const l=scene.low,h=scene.high,r=Math.hypot(h[0]-l[0],h[2]-l[2],(h[1]-l[1])*.6)/2;
+  const wide=Math.min(1,innerWidth/innerHeight); orbit={yaw:.6,pitch:.8,dist:r*1.25/Math.sin(.35)/Math.max(.45,wide),x:(l[0]+h[0])/2,y:l[1]+(h[1]-l[1])*.2,z:(l[2]+h[2])/2}; dirty=true}
+
+// ---- walls filled in black where the section cuts them ----
+const isWall=names=>names.some(n=>/\bwalls?$/i.test(n.trim()))&&!names.some(n=>/door|window|furnitur|decor|light/i.test(n));
+const spotKey=(x,z)=>x*262144+z;
+// The triangles of the walls. Those that share corners are one solid.
+function wallsOf(s,at,ix){
+  const top=new Map(), find=k=>{let r=k;while(top.get(r)!==r)r=top.get(r);while(k!==r){const n=top.get(k);top.set(k,r);k=n}return r}, key=v=>(at[v]*65536+at[v+1])*65536+at[v+2];
+  const parts=s.draws.filter(d=>isWall(s.layers[d.layer]||[])&&s.materials[d.mat].alpha>=.99).map(d=>({layer:d.layer,at:new Uint16Array(d.count*3),solid:new Float64Array(d.count/3)}));
+  let n=0; for(const d of s.draws){ if(!isWall(s.layers[d.layer]||[])||s.materials[d.mat].alpha<.99) continue; const p=parts[n++];
+    for(let i=0;i<d.count;i++){const v=ix[d.start+i]*8,k=key(v); p.at.set([at[v],at[v+1],at[v+2]],i*3); if(!top.has(k))top.set(k,k); if(i%3)top.set(find(k),find(p.solid[(i-i%3)/3])); else p.solid[i/3]=k}}
+  for(const p of parts)for(let i=0;i<p.solid.length;i++)p.solid[i]=find(p.solid[i]);
+  return parts;
+}
+// The filled areas of a cut at height q, as triangles in x and z. Each solid is filled on its own, so walls may overlap.
+function capOf(parts,q){
+  const groups=new Map(), out=[];
+  for(const {at,solid} of parts) for(let i=0;i<at.length;i+=9){
+    const a=i,b=i+3,c=i+6,A=at[a+1]>q,B=at[b+1]>q,C=at[c+1]>q; if(A===B&&B===C) continue;
+    // One corner is alone on its side. Both cut edges start there.
+    const o=A===B?c:B===C?a:b, p=[];
+    for(const f of [a,b,c]){if(f===o)continue; const l=at[o+1]<at[f+1]?o:f,h=l===o?f:o,k=(q-at[l+1])/(at[h+1]-at[l+1]); p.push(Math.round((at[l]+(at[h]-at[l])*k)*4),Math.round((at[l+2]+(at[h+2]-at[l+2])*k)*4))}
+    const m=spotKey(p[0],p[1]),n=spotKey(p[2],p[3]); if(m===n) continue; const id=solid[i/9]; let g=groups.get(id); if(!g)groups.set(id,g=new Map()); g.set(m<n?m+'|'+n:n+'|'+m,p);
+  }
+  for(const g of groups.values()){
+    // Loose ends are single sheets. They have no inside.
+    const ends=new Map(), lines=new Set(g.values()), keys=l=>[spotKey(l[0],l[1]),spotKey(l[2],l[3])]; for(const l of lines)for(const k of keys(l))ends.has(k)?ends.get(k).add(l):ends.set(k,new Set([l]));
+    const loose=[...ends].filter(([,n])=>n.size===1).map(([k])=>k);
+    while(loose.length)for(const l of [...ends.get(loose.pop())]){lines.delete(l);for(const k of keys(l)){const n=ends.get(k);n.delete(l);if(n.size===1)loose.push(k)}}
+    // Bands between neighbouring corners: inside a band no line ends, so every second gap is solid.
+    const list=[...lines].filter(l=>l[1]!==l[3]).map(l=>l[1]<l[3]?l:[l[2],l[3],l[0],l[1]]).sort((a,b)=>a[1]-b[1]), rows=[...new Set(list.flatMap(l=>[l[1],l[3]]))].sort((a,b)=>a-b), x=(l,z)=>l[0]+(l[2]-l[0])*(z-l[1])/(l[3]-l[1]);
+    let live=[], next=0; for(let r=0;r+1<rows.length;r++){
+      const z=rows[r],w=rows[r+1],mid=(z+w)/2; live=live.filter(l=>l[3]>z); while(next<list.length&&list[next][1]===z)live.push(list[next++]); live.sort((a,b)=>x(a,mid)-x(b,mid));
+      if(live.length%2===0)for(let i=0;i<live.length;i+=2){const a=live[i],b=live[i+1]; out.push(x(a,z),z,x(b,z),z,x(b,w),w,x(a,z),z,x(b,w),w,x(a,w),w)}
+    }
+  }
+  return out;
+}
+let cap={count:0,key:''};
+function fillCut(){
+  const key=cut<scene.high[1]?current+' '+cut+' '+[...model.off]:''; if(key===cap.key) return; cap.key=key; cap.count=0; if(!key) return;
+  const row=Math.max(0,Math.floor((cut-scene.low[1])/scene.unit)), tri=capOf(model.walls.filter(p=>!model.off.has(p.layer)),row+.5), at=new Uint16Array(tri.length*2);
+  for(let i=0;i<tri.length;i+=2)at.set([Math.round(tri[i]/4),row,Math.round(tri[i+1]/4)],i*2);
+  if(!cap.vao){cap.vao=gl.createVertexArray();cap.buffer=gl.createBuffer();gl.bindVertexArray(cap.vao);gl.bindBuffer(gl.ARRAY_BUFFER,cap.buffer);gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,3,gl.UNSIGNED_SHORT,false,8,0);gl.bindVertexArray(null)}
+  gl.bindBuffer(gl.ARRAY_BUFFER,cap.buffer); gl.bufferData(gl.ARRAY_BUFFER,at,gl.DYNAMIC_DRAW); cap.count=tri.length/2; cap.at=at; cap.sent=false;
+}
+
+// ---- loading ----
+async function get(path,kind){
+  if(CLIENT){const n=path.split('/').pop(), f=shared[n]; if(!f)throw Error('This project is incomplete. Ask for a new link.'); if(n!=='scene.json')delete shared[n]; return kind==='json'?JSON.parse(new TextDecoder().decode(f)):f}
+  let r; try{r=await fetch(path)}catch{throw Error('Can’t reach the PC. Check that the AkSketchVr phone window is still open and that you are on the same Wi-Fi.')}
+  if(!r.ok) throw Error(await r.text()||'The PC could not send this.'); return r[kind]();
+}
+async function liveNow(){
+  if(!APP) return get('live.json','json');
+  if(!paired) throw Error('Connect to your PC first: type the code from the PC in the list of projects.');
+  try{return JSON.parse(await native('live'))}catch{throw Error('Can’t reach the PC. Start Phone AR on the PC and use the same Wi-Fi.')}
+}
+// Reads a project and puts it on the graphics chip. Nothing changes on the screen yet.
+async function build(id){
+    const s=await get(`m/${id}/scene.json`,'json');
+    const [mesh,pics]=await Promise.all([get(`m/${id}/mesh.bin`,'arrayBuffer'),get(`m/${id}/textures.bin`,'arrayBuffer')]);
+    const images=await Promise.all(s.materials.map(m=>m.size?createImageBitmap(new Blob([new Uint8Array(pics,m.at,m.size)]),{premultiplyAlpha:'none',colorSpaceConversion:'none'}):null));
+    if(mesh.byteLength<s.vertices*16+s.indices*4) throw Error('This project is incomplete. Copy it from the PC again.');
+    const vao=gl.createVertexArray(), vb=gl.createBuffer(), ib=gl.createBuffer(); gl.bindVertexArray(vao);
+    gl.bindBuffer(gl.ARRAY_BUFFER,vb); gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(mesh,0,s.vertices*16),gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,3,gl.UNSIGNED_SHORT,false,16,0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,2,gl.FLOAT,false,16,8);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,ib); const parts=chop(mesh,s); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,parts.index,gl.STATIC_DRAW); gl.bindVertexArray(null);
+    const fine=gl.getExtension('EXT_texture_filter_anisotropic');
+    const textures=images.map(im=>{if(!im)return null; const t=gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D,t); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,im); gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR); if(fine)gl.texParameteri(gl.TEXTURE_2D,fine.TEXTURE_MAX_ANISOTROPY_EXT,4); im.close(); return t});
+    return {scene:s,model:{vao,buffers:[vb,ib],textures,draws:parts.draws,off:new Set(),walls:wallsOf(s,new Uint16Array(mesh,0,s.vertices*8),new Uint32Array(mesh,s.vertices*16,s.indices))}};
+}
+function scrap(b){gl.deleteVertexArray(b.model.vao);b.model.buffers.forEach(x=>gl.deleteBuffer(x));b.model.textures.forEach(t=>t&&gl.deleteTexture(t))}
+async function load(id){
+  const about=projects.find(p=>p.id===id); if(home) busy={...about,size:0}; say(APP||CLIENT?'Opening…':`Preparing ${about?tidy(about.name):'the model'}… The first time can take a while.`); $('go').disabled=true; refresh();
+  try{
+    if(making) await making; let b; if(warm&&warm.id===id){b=warm.b;warm=null}else b=await build(id); if(warm){scrap(warm.b);warm=null}
+    const s=b.scene; if(about&&!CLIENT&&!xr&&!pictured(about)) try{await snap(about,b)}catch{}
+    if(model) scrap({model});
+    const again=current===id; if(about) store.set('used',{...store.get('used',{}),[about.key||id]:Date.now()}); projects.sort(byUse); scene=s; current=id; hidden=new Set(again?hidden:store.get('hidden:'+s.name,[]));
+    model=b.model; applyLayers();
+    if(s.high[1]>2.2) cut=2; else cut=Infinity;
+    $('name').textContent=tidy(s.name); document.title=s.name+' · AkSketchVr'; home=false; busy=null; frameModel(); if(xr) startPlacing(); else {say(noAR);noAR=''} refresh(); if(vrReady) prepare().then(refresh,e=>say(e.message));
+  }catch(e){busy=null;say(e.message);refresh()}
+}
+const makeRow=(left,right,off,act)=>{const b=document.createElement('button');b.className='row'+(off?' off':'');for(const t of [left,right]){const s=document.createElement('span');s.textContent=t;b.append(s)}b.onclick=act;return b};
+function tagNames(){const used=new Set(scene.draws.map(d=>d.layer)),names=new Set();for(const i of used)for(const n of scene.layers[i]||[])names.add(n);return [...names].sort((a,b)=>a.localeCompare(b))}
+function applyLayers(){model.off=new Set(scene.layers.map((names,i)=>names.some(n=>hidden.has(n))?i:-1).filter(i=>i>=0));dirty=true}
+
+// ---- controls ----
+function say(text){$('say').textContent=text;if(home&&busy)$('heroSub').textContent=text}
+function refresh(){
+  document.body.classList.toggle('home',home); showHome(); $('chev').hidden=!MENU||!!xr;
+  $('ratio').textContent=scene?`1:${ratio}`:''; dirty=true;
+  const go=$('go'); go.textContent=xr?'Exit AR':'AR'; go.disabled=!xr&&(!model||arState!=='ready'); $('move').hidden=!xr||placing; $('enter').hidden=!!xr; $('enter').disabled=!model; $('vr').hidden=$('vrIn').hidden=!vrReady; go.hidden=$('inside').hidden=vrReady||!!CLIENT&&!xr&&arState!=='ready'; $('vr').textContent=$('vrIn').textContent=vr?'Exit VR':'VR'; $('vr').disabled=$('vrIn').disabled=!vr&&(!model||!ready());
+  document.body.classList.toggle('walk',inside); $('walk').hidden=!inside; $('inside').textContent=xr?'Exit AR':'AR'; $('inside').disabled=!xr&&arState!=='ready'; $('tilt').hidden=!!xr||!touch; $('tilt').setAttribute('aria-pressed',!!tilt); $('tags').setAttribute('aria-expanded',open==='layers'); $('bump').setAttribute('aria-expanded',open==='collision'); $('size').hidden=!xr||!!vr; $('size').setAttribute('aria-expanded',open==='scale');
+  $('stickL').hidden=$('stickR').hidden=!touch||(!!xr&&!life.set);
+  for(const b of document.querySelectorAll('[data-open]')){b.setAttribute('aria-expanded',open===b.dataset.open);b.disabled=!model}
+  $('title').setAttribute('aria-expanded',open==='projects'); $('eye').hidden=!!xr||!!CLIENT; $('phone').hidden=!!xr||!$('link').textContent||open==='projects'&&innerWidth<900;
+  const sheet=$('sheet'); sheet.hidden=!open||home; if(!open||home) return; const at=sheet.scrollTop; sheet.replaceChildren();
+  const add=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;sheet.append(e);return e};
+  const row=(...a)=>{const b=makeRow(...a);sheet.append(b);return b};
+  if(open==='projects'){
+    add('h2','Choose a project');
+    if(!projects.length) add('p','No projects yet. In SketchUp choose Extensions → AkSketchVr → Send to app.');
+    for(const p of projects) row(p.name,p===projects[0]&&usedAt(p)||p.id===current?'Continue':when(p),false,()=>enter(p.id));
+  }else if(open==='scale'){
+    add('h2','Scale'); const g=add('div','','grid');
+    for(const n of SCALES){const b=document.createElement('button');b.textContent=`1:${n}`;b.setAttribute('aria-pressed',n===(xr&&inside?1:ratio));b.onclick=()=>setScale(n);g.append(b)}
+    const b=bounds(); const p=add('p',ratio===1||xr&&inside?'Life size. In AR you stand inside the project.':`On the table: ${Math.round(b.w/ratio*100)} × ${Math.round(b.d/ratio*100)} cm`); p.style.marginTop='10px';
+  }else if(open==='section'){
+    add('h2','Section'); const l=add('label'), a=document.createElement('span'), v=document.createElement('span'); a.textContent='Cut height'; l.append(a,v); l.htmlFor='cut';
+    const r=add('input'); r.type='range'; r.id='cut'; r.min=scene.low[1]+.1; r.max=scene.high[1]+.05; r.step=.05; r.value=Math.min(cut,+r.max);
+    const show=()=>{v.textContent=cut===Infinity?'Off':cut.toFixed(2)+' m'}; show(); if(!model.walls.length&&!CLIENT) add('p','For black walls, give the walls the tag WALLS in SketchUp and send the project again.');
+    r.oninput=()=>{cut=+r.value>=+r.max-.051?Infinity:+r.value;show();dirty=true};
+  }else if(open==='collision'){
+    add('h2','Collision'); const all=kinds(), any=all.some(k=>!soft[k[0]]), flip=(text,on,to)=>row(text,on?'Solid':'Walk through',!on,()=>{to();changeSolid();refresh()}).setAttribute('aria-pressed',on);
+    if(all.length!==1) flip('Everything but floors',any,()=>{for(const k of all)soft[k[0]]=any});
+    for(const [id,text] of all) flip(text,!soft[id],()=>{soft[id]=!soft[id]});
+    add('p','Floors and stairs always hold you.').style.marginTop='10px';
+  }else if(open==='layers'){
+    add('h2','Layers'); const names=tagNames();
+    if(!names.length) add('p',CLIENT?'This project has no layers.':'This export has no SketchUp tags. Restart SketchUp and use Send to app again to get them.');
+    for(const n of names) row(n,hidden.has(n)?'Hidden':'Shown',hidden.has(n),()=>{hidden.has(n)?hidden.delete(n):hidden.add(n);store.set('hidden:'+scene.name,[...hidden]);applyLayers();refresh()}).setAttribute('aria-pressed',!hidden.has(n));
+  }
+  sheet.scrollTop=at;
+}
+const when=p=>new Date(p.time).toLocaleString([], {day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+let hasApp=false, paired=false, pcList=[], pcState='', removing=false, sure='', copying=false, pairing=false;
+// A project can come from the PC or from Google Drive. Only a newer export is offered again.
+const newer=p=>!projects.some(q=>q.id===p.id||q.key===p.key&&q.time>=p.time);
+// The app itself can be newer in Google Drive. When it cannot look, it says nothing.
+let appNew=null, appNote='', appBusy='', appVersion=0;
+window.__appNote=t=>{appNote=t;if(seen())refresh()};
+async function askApp(){
+  if(drive!=='in'||appBusy) return;
+  try{
+    appNew=JSON.parse(await native('driveApp')).flatMap(a=>a.files||[]).filter(f=>f.appProperties&&/^[\w-]{1,80}$/.test(f.id))
+      .map(f=>({file:f.id,size:+f.size,version:+f.appProperties.id,time:+f.appProperties.time})).filter(f=>appVersion>0&&f.version>appVersion).sort((a,b)=>b.version-a.version)[0]||null;
+  }catch{}
+  if(seen())refresh();
+}
+async function updateApp(){
+  if(appBusy||copying) return; appBusy='Downloading…'; appNote=''; copying=true; refresh(); const p=appNew;
+  window.__progress=n=>{appBusy=`Downloading… ${Math.floor(100*n/p.size)} %`;if(seen())refresh()};
+  try{await native('driveAppGet',p.file,String(p.size)); await native('driveAppInstall'); appNote='The phone now asks to install it. After that, open AkSketchVr again.'}
+  catch(e){appNote=e.message==='missing'?'The phone did not install the update.':e.message}
+  window.__progress=()=>{}; appBusy=''; copying=false; if(seen())refresh();
+}
+// A shared project can be opened in any browser by everyone who has its link. Its file stays in the owner's Google Drive.
+let sharePage='', sharing=false, picking=false, shareNote='', shareBusy=false;
+const inDrive=p=>p&&driveList.find(q=>q.key===p.key);
+const openShare=p=>{sharing=p.file;shareNote=sure='';refresh()};
+async function setShare(p,on){
+  if(shareBusy) return; shareBusy=true; shareNote=''; sure=''; refresh();
+  try{await native('driveShare',p.file,on?'on':'off'); for(const q of driveList)if(q.file===p.file)q.shared=on; if(on)await native('share',p.file,tidy(p.name))}
+  catch(e){shareNote=e.message==='missing'?'That did not work. Check the internet and try again.':e.message; drive=await native('drive')}
+  shareBusy=false; refresh();
+}
+function sharePanel(){
+  const p=driveList.find(q=>q.file===sharing), close=line('Close','',()=>{sharing=false;refresh()},''); if(!p) return [make('h1','','Share'),make('p','','This project is no longer in your Google Drive.'),close];
+  const b=make('button','main',shareBusy?'One moment…':p.shared?'Send the link again':'Create the link'), out=[make('h1','','Share '+halves(p.name)[0]),make('p','',p.shared?'Shared. Everyone who has the link can open this project in a browser. When you send a newer version from SketchUp, the same link shows it.':'Your client taps the link and the project opens in the browser, without the app. Everyone who has the link can open it. Your other projects stay private.')];
+  b.disabled=shareBusy; b.onclick=()=>p.shared?native('share',p.file,tidy(p.name)).catch(()=>{}):setShare(p,true); if(shareNote) out.push(make('p','',shareNote)); out.push(b);
+  if(p.shared&&!shareBusy) out.push(line(sure==='share'?'Tap again to stop sharing':'Stop sharing','The link stops working',()=>{if(sure!=='share'){sure='share';refresh();return} setShare(p,false)},''));
+  return [...out,close];
+}
+let erasing=false, drive='', driveList=[], driveNote='', driveCode=null, driveBusy=false, leaving=false;
+async function askDrive(){
+  if(drive!=='in'||driveBusy) return; driveBusy=true; driveNote='Looking in your Google Drive…'; if(seen())refresh();
+  try{
+    driveList=JSON.parse(await native('driveList')).flatMap(a=>a.files||[]).filter(f=>f.appProperties&&/^[\w-]{1,80}$/.test(f.appProperties.id)&&/^[\w-]{1,80}$/.test(f.id))
+      .map(f=>({id:f.appProperties.id,file:f.id,name:String(f.name).replace(/( \(phone\))?\.zip$/,''),key:f.appProperties.key,time:+f.appProperties.time,size:+f.size||0,shared:!!f.shared})).sort((a,b)=>b.time-a.time); driveNote='';
+  }catch(e){driveNote=e.message==='missing'?'Google can’t be reached. Check the phone’s internet.':e.message; drive=await native('drive')}
+  driveBusy=false; if(seen())refresh(); askApp();
+}
+async function erase(p){
+  driveBusy=true; driveNote=`Deleting ${p.name} from Google Drive…`; refresh(); let wrong='';
+  try{await native('driveErase',p.key)}catch(e){wrong=e.message==='missing'?'It could not be deleted. Try again.':e.message; drive=await native('drive')}
+  driveBusy=false; if(wrong){driveNote=wrong;if(seen())refresh()} else askDrive();
+}
+async function signIn(){
+  driveNote='Asking Google for a code…'; refresh();
+  try{
+    const [code,page]=(await native('driveCode')).split(' '); const mine=driveCode={code,page}; driveNote=''; refresh();
+    const how=await native('driveWait'); if(mine!==driveCode||how!=='in') return;
+    driveCode=null; drive='in'; askDrive();
+  }catch(e){driveCode=null; driveNote=e.message; if(seen())refresh()}
+}
+const LOOKING='Looking for the PC…';
+async function askPC(what){
+  if(!paired) return; pcState=LOOKING; if(seen())refresh();
+  try{pcList=JSON.parse(await native(what)).projects;pcState=''}catch{pcList=[];pcState='The PC is not reachable. Start Phone AR on it and use the same Wi-Fi.'}
+  if(seen())refresh();
+}
+async function copy(p){
+  if(copying) return; copying=true; open=''; updates=false; const all=p.size||0; if(home)busy={...p,size:all}; $('heroBar').firstElementChild.style.width='0'; say(p.file?'Downloading…':'The PC is preparing it. The first time can take a while.'); refresh();
+  window.__progress=n=>{say(`Downloading… ${(n/1048576).toFixed(1)}${all?' of '+(all/1048576).toFixed(1):''} MB`);if(all)$('heroBar').firstElementChild.style.width=Math.min(100,n/all*100)+'%'};
+  try{
+    await native(p.file?'driveCopy':'copy',p.file?p.id+' '+p.file:p.id,JSON.stringify({id:p.id,name:p.name,time:p.time,key:p.key})); await list(); await load(p.id);
+    // An update replaces the older copy of the same SketchUp file.
+    if(current===p.id){for(const q of projects)if(q.key===p.key&&q.id!==p.id)await native('remove',q.id);await list()}
+  }catch(e){if(p.file)drive=await native('drive'); say(e.message==='missing'?'The connection to the PC was lost. Nothing was changed.':e.message)}
+  window.__progress=()=>{}; copying=false; busy=null; refresh();
+}
+const toggle=what=>{open=open===what?'':what;refresh()};
+for(const b of document.querySelectorAll('[data-open]')) b.onclick=()=>toggle(b.dataset.open);
+// The project that is already open comes back at once.
+function enter(id){if(busy||copying)return; open=''; if(id===current&&model){home=false;say('')}else load(id); refresh()}
+async function goHome(){
+  home=true; busy=null; open=''; tab='projects'; updates=removing=erasing=pairing=leaving=picking=sharing=false; sure=''; say(''); refresh();
+  try{await list();await findPictures()}catch(e){say(e.message)} boot=false; if(home) refresh();
+  if(APP){askPC('pc');askDrive();drawMissing(); if(!appVersion){native('version').then(v=>{appVersion=+v||0;askApp()},()=>{});native('sharePage').then(v=>{sharePage=v;if(home)refresh()},()=>{})}}
+}
+$('title').onclick=async()=>{if(CLIENT)return; if(MENU&&!xr){goHome();return} if(open!=='projects'){try{await list()}catch(e){say(e.message)}}toggle('projects')};
+// ---- live view of the walk that is open on the PC ----
+let watchTimer=0, streaming=false;
+const stopStream=()=>{streaming=false;$('feed').hidden=true;$('feed').removeAttribute('src')};
+// In the app, pictures arrive one at a time from the phone's own connection to the PC.
+let pulling=false;
+async function pull(){
+  if(pulling) return; pulling=true; let n=0; const feed=$('feed');
+  while(streaming){try{const k=+await native('frame',n);if(k&&streaming){n=k;await new Promise(r=>{feed.onload=feed.onerror=r;feed.src='frame/'+n})}}catch{await new Promise(r=>setTimeout(r,500))}}
+  pulling=false;
+}
+async function lookIn(){
+  const id=watchTimer; let r=null, lost='';
+  try{r=await liveNow()}catch(e){lost=e.message}
+  if(watchTimer) guest(r);
+  if(!watchTimer||id!==watchTimer) return;
+  $('who').textContent=r&&r.on?(r.vr?'Live from the headset':'Live from the computer'):'Preview';
+  $('wait').textContent=lost||(r.on?'Waiting for the first picture…':'No walk is open. Start Walk in VR on the PC and the picture appears here.');
+  if(!r||!r.on) stopStream(); else if(!streaming){streaming=true;$('feed').hidden=false;if(APP)pull();else $('feed').src='live?'+Date.now()}
+  $('wait').hidden=streaming;
+}
+// Layer switches that act on the walk itself, so the visitor sees the change at once.
+let guestKey='', guestOpen=false;
+function guest(r,force){
+  const walk=r&&r.on&&r.walk, key=JSON.stringify(walk); if(key===guestKey&&!force) return; guestKey=key;
+  const box=$('liveSheet'), at=box.scrollTop; box.hidden=!guestOpen; $('liveTags').setAttribute('aria-expanded',guestOpen); $('liveTags').disabled=!walk&&!guestOpen; if(!guestOpen) return; box.replaceChildren();
+  const add=(tag,text)=>{const e=document.createElement(tag);e.textContent=text;box.append(e)}; add('h2','Layers for the visitor');
+  if(!walk||!walk.layers.length){add('p',!walk?'No walk is open.':walk.project?'This export has no SketchUp tags. Restart SketchUp and use Send to app again to get them.':'The visitor has not opened a project yet.');return}
+  for(const l of walk.layers){const b=makeRow(l.name,l.on?'Shown':'Hidden',!l.on,()=>order(r,l));b.setAttribute('aria-pressed',l.on);box.append(b)}
+  box.scrollTop=at;
+}
+let ordering=0;
+async function order(r,l){
+  const mine=++ordering; l.on=!l.on; guest(r,true);
+  try{const body=JSON.stringify({layer:l.name,show:l.on}); let now; if(APP) now=JSON.parse(await native('layer',body)); else {const a=await fetch('layer',{method:'POST',body}); if(!a.ok) throw 0; now=await a.json()} if(mine===ordering) guest(now)}
+  catch{ if(mine===ordering){l.on=!l.on;guest(r,true)} }
+}
+$('liveTags').onclick=async()=>{guestOpen=!guestOpen; let r=null; try{r=await liveNow()}catch{} guest(r,true)};
+$('feed').onerror=()=>stopStream();
+$('watch').onclick=()=>{open='';refresh();$('live').hidden=false;$('wait').textContent='';$('wait').hidden=false;watchTimer=setInterval(lookIn,2000);lookIn();$('back').focus()};
+$('back').onclick=()=>{guestOpen=false;guest(null,true);clearInterval(watchTimer);watchTimer=0;stopStream();$('live').hidden=true;$('watch').focus()};
+$('move').onclick=startPlacing;
+$('go').onclick=async()=>{
+  if(xr) return xr.end(); if(ratio!==1) return startAR(false);
+  if(await stand()){inside=straight=true;await startAR(true);if(!xr){straight=inside=false}} refresh();
+};
+
+const fingers=new Map(); let moved=0;
+stage.onpointerdown=e=>{try{stage.setPointerCapture(e.pointerId)}catch{} fingers.set(e.pointerId,{x:e.clientX,y:e.clientY,pan:e.button===2||e.shiftKey}); if(fingers.size===1)moved=0};
+stage.onpointermove=e=>{
+  const f=fingers.get(e.pointerId); if(!f) return; const dx=e.clientX-f.x, dy=e.clientY-f.y, other=[...fingers].find(([i])=>i!==e.pointerId); moved+=Math.hypot(dx,dy);
+  if(inside){ if(!xr&&!other){ if(tilt) tilt.off+=dx*.005; else {me.yaw+=dx*.005; me.pitch=Math.max(-1.4,Math.min(1.4,me.pitch+dy*.005))} } }
+  else if(xr){ if(!placing&&!other) spot.yaw+=dx*.008; else if(placing) aimYaw+=dx*.008; }
+  else if(model){
+    const pan=(px,py,k)=>{const s=orbit.dist*.7/innerHeight*k,c=Math.cos(orbit.yaw),n=Math.sin(orbit.yaw);orbit.x-=(px*c+py*n*1)*s;orbit.z-=(-px*n+py*c*1)*s};
+    if(other){const o=other[1],a=Math.hypot(f.x-o.x,f.y-o.y),b=Math.hypot(e.clientX-o.x,e.clientY-o.y);if(a>10&&b>10)zoom(a/b);pan(dx,dy,.5)}
+    else if(f.pan) pan(dx,dy,1); else {orbit.yaw-=dx*.008;orbit.pitch=Math.min(1.55,Math.max(.05,orbit.pitch+dy*.008))}
+    dirty=true;
+  }
+  f.x=e.clientX;f.y=e.clientY;
+};
+const lift=e=>{if(!fingers.delete(e.pointerId)) return; if(e.type==='pointerup'&&moved<10&&!fingers.size){ if(open){open='';refresh()} else if(xr&&inside){if(!life.set&&aim) stepIn()} else if(xr&&placing&&aim) setDown() }};
+stage.onpointerup=lift; stage.onpointercancel=lift; stage.oncontextmenu=e=>e.preventDefault();
+const zoom=k=>{const r=Math.hypot(scene.high[0]-scene.low[0],scene.high[2]-scene.low[2]);orbit.dist=Math.min(r*6,Math.max(r*.08,orbit.dist*k));dirty=true};
+stage.addEventListener('wheel',e=>{e.preventDefault();if(model&&!xr)zoom(Math.exp(e.deltaY*.001))},{passive:false});
+addEventListener('resize',()=>dirty=true);
+
+$('vr').onclick=$('vrIn').onclick=()=>xr?xr.end():startVR();
+
+// ---- AR ----
+let aimYaw=0, camYaw=0;
+async function checkAR(){
+  arState='no'; let why='AR needs Chrome on an Android phone that supports Google Play Services for AR.';
+  if(APP) why='This phone does not support AR.';
+  if(XR) try{ if(await XR.isSessionSupported('immersive-ar')){arState='ready';why=''} }catch{ why='This browser blocked AR for this page.' }
+  return why;
+}
+// Changing between life size and a model on the table also works while AR is running.
+async function setScale(n){
+  ratio=n; store.set('ratio',n);
+  if(xr&&inside&&n!==1){inside=false;for(const k of 'LR')release(k);startPlacing();return}
+  if(n===1&&!inside&&model&&await stand()&&xr&&!inside&&ratio===1){inside=straight=true;life={set:false};aim=null;open='';if(anchor){anchor.delete();anchor=null}say('Point the phone at the floor')}
+  refresh();
+}
+async function stand(){
+  try{if(!ready()){say('Preparing the walk…');await prepare();say('')}}catch(e){say(e.message);return false}
+  if(standAtStart()) return true; say('There is no clear floor near the starting point. Send the model again with a new one.'); return false;
+}
+function startPlacing(){if(anchor){anchor.delete();anchor=null} placing=true;aim=null;aimYaw=0;open='';refresh();say('Move your phone slowly over the table')}
+async function setDown(){
+  spot={...aim.at}; placing=false; const hit=aim.hit; refresh(); say(''); const mine=spot;
+  // An anchor lets the phone correct the position as it learns the room.
+  if(hit&&hit.createAnchor) try{const a=await hit.createAnchor(); if(placing||mine!==spot||!xr) a.delete(); else anchor=a}catch{}
+}
+async function startAR(big){
+  open=''; let s; life={set:false}; cap.sent=false; setTilt(false);
+  try{ s=await XR.requestSession('immersive-ar',{requiredFeatures:['hit-test','dom-overlay'],optionalFeatures:['anchors'],domOverlay:{root:ui}}) }
+  catch(e){ say(APP?e.message:e.name==='NotAllowedError'?'AR needs the camera. Allow it for this page and try again.':'AR could not start on this phone.'); return }
+  try{
+    if(!APP){await gl.makeXRCompatible(); s.updateRenderState({baseLayer:new XRWebGLLayer(s,gl),depthNear:.03,depthFar:300})}
+    space=await s.requestReferenceSpace('local'); hits=await s.requestHitTestSource({space:await s.requestReferenceSpace('viewer')});
+  }catch(e){ console.error(e); say('AR could not start on this phone.'); s.end(); return }
+  xr=s; document.body.classList.add('ar'); s.addEventListener('end',endAR); lastXR=0; if(big){aim=null;refresh();say('Point the phone at the floor')} else startPlacing(); s.requestAnimationFrame(frame);
+}
+function endAR(){me.pitch=0;life={set:false};for(const k of 'LR')release(k);xr=null;hits=null;anchor=null;aim=null;placing=true;document.body.classList.remove('ar');say('');if(straight&&inside)leaveWalk();straight=false;refresh();dirty=true;requestAnimationFrame(drawDesk)}
+function frame(time,f){
+  const s=f.session; if(xr!==s) return; s.requestAnimationFrame(frame);
+  const layer=s.renderState.baseLayer; gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const pose=f.getViewerPose(space); if(!pose||!model) return;
+  if(inside){lifeSize(f,pose,layer,Math.min(.05,(time-(lastXR||time))/1000)); lastXR=time; return}
+  if(placing&&hits){
+    const m=pose.transform.matrix; camYaw=Math.atan2(m[8],m[10]); let found=null;
+    for(const h of f.getHitTestResults(hits)){const p=h.getPose(space); if(p&&p.transform.matrix[5]>.8){found={hit:h,at:{x:p.transform.position.x,y:p.transform.position.y,z:p.transform.position.z,yaw:camYaw+aimYaw}};break}}
+    if(!!found!==!!aim) say(found?'Tap to place the model here':'Move your phone slowly over the table'); aim=found;
+  }
+  if(anchor){const p=f.getPose(anchor.anchorSpace,space); if(p){const o=p.transform.position;spot.x=o.x;spot.y=o.y;spot.z=o.z}}
+  const at=placing?aim&&aim.at:spot; if(!at) return; const place=placeAt(at,1/ratio);
+  for(const v of pose.views){const r=layer.getViewport(v); gl.viewport(r.x,r.y,r.width,r.height); paint(v.projectionMatrix,v.transform.inverse.matrix,place,{shadow:!placing,outline:placing})}
+}
+
+// ---- Walk: first person at 1:1, with thumbsticks, the phone's movement, or AR ----
+const EYE=1.65, WIDE=.22, touch=navigator.maxTouchPoints>0;
+const me={x:0,y:0,z:0,yaw:0,pitch:0,floor:0};
+let inside=false, straight=false, solid=null, tilt=null, life={set:false}, lastXR=0;
+const sticks={L:{x:0,y:0},R:{x:0,y:0}}, keys=new Set();
+
+// Walls, floors and furniture in a grid seen from above, so only nearby faces are checked.
+function buildSolid(id,buffer){
+  const raw=new Uint16Array(buffer), n=scene.solids, at=new Float32Array(n*9), role=new Uint8Array(n), layer=new Uint16Array(n), l=scene.low, h=scene.high, k=scene.unit; let floors=false;
+  for(let i=0;i<n;i++){for(let j=0;j<9;j++)at[i*9+j]=l[j%3]+raw[i*11+j]*k; role[i]=raw[i*11+9]; layer[i]=raw[i*11+10]; if(role[i]===32)floors=true}
+  const size=Math.max(.2,Math.max(h[0]-l[0],h[2]-l[2])/500), nx=Math.ceil((h[0]-l[0])/size)+1, nz=Math.ceil((h[2]-l[2])/size)+1, start=new Uint32Array(nx*nz+1);
+  const span=(i,f)=>{const o=i*9,x0=Math.floor((Math.min(at[o],at[o+3],at[o+6])-l[0])/size),x1=Math.floor((Math.max(at[o],at[o+3],at[o+6])-l[0])/size),z0=Math.floor((Math.min(at[o+2],at[o+5],at[o+8])-l[2])/size),z1=Math.floor((Math.max(at[o+2],at[o+5],at[o+8])-l[2])/size);
+    for(let z=Math.max(0,z0);z<=Math.min(nz-1,z1);z++)for(let x=Math.max(0,x0);x<=Math.min(nx-1,x1);x++)f(z*nx+x)};
+  for(let i=0;i<n;i++)span(i,c=>start[c+1]++); for(let c=0;c<nx*nz;c++)start[c+1]+=start[c];
+  const fill=start.slice(), list=new Uint32Array(start[nx*nz]); for(let i=0;i<n;i++)span(i,c=>list[fill[c]++]=i);
+  solid={id,at,role,layer,floors,size,nx,nz,start,list,mark:new Uint32Array(n),turn:0};
+}
+function near(x,z,r,f){
+  const s=solid,l=scene.low,t=++s.turn; for(let cz=Math.max(0,Math.floor((z-r-l[2])/s.size));cz<=Math.min(s.nz-1,Math.floor((z+r-l[2])/s.size));cz++)for(let cx=Math.max(0,Math.floor((x-r-l[0])/s.size));cx<=Math.min(s.nx-1,Math.floor((x+r-l[0])/s.size));cx++){
+    const c=cz*s.nx+cx; for(let k=s.start[c];k<s.start[c+1];k++){const i=s.list[k]; if(s.mark[i]!==t){s.mark[i]=t;f(i)}}}
+}
+// Floors and stairs always hold you. Without tagged floors, everything untagged does.
+const carries=i=>solid.floors?(solid.role[i]&34)!==0:true;
+// What the visitor has chosen to walk through, on every project. Doors are open on the phone anyway.
+const KINDS=[['walls','Walls',r=>r===64],['furniture','Furniture',r=>r===4],['other','Other objects',r=>r!==64&&r!==4&&!(r&34)]], soft=store.get('soft',{});
+const kinds=()=>{const roles=new Set(solid?solid.role:[]);return KINDS.filter(k=>[...roles].some(k[2]))};
+const passable=i=>{const r=solid.role[i];return !(r&34)&&!!soft[r===64?'walls':r===4?'furniture':'other']};
+function changeSolid(){
+  store.set('soft',soft); if(!inside||!ready()) return;
+  // Something that turned solid around you would hold you, so step to the nearest free place.
+  if(pushOut(me.x,me.z,me.floor)[2]||!roomy()) spotNear(me.x,me.z,me.floor,roomy)||standAtStart();
+}
+// The inside of a cupboard is free as well, but nobody can walk out of it.
+function roomy(){
+  const was={...me}; let far=0; for(let a=0;a<8&&far<.8;a++){walkBy(Math.cos(a*.7854)*.9,Math.sin(a*.7854)*.9); far=Math.max(far,Math.hypot(me.x-was.x,me.z-was.z)); Object.assign(me,was)}
+  return far>=.8;
+}
+const gone=i=>model.off.has(solid.layer[i])&&!(solid.role[i]&34)&&(solid.floors||solid.role[i]!==1);
+function ground(x,z,y){
+  const p=solid.at; let best=null;
+  near(x,z,0,i=>{ if(!carries(i)||gone(i)||solid.role[i]!==1&&passable(i)) return; const o=i*9,ax=p[o],ay=p[o+1],az=p[o+2],bx=p[o+3],by=p[o+4],bz=p[o+5],cx=p[o+6],cy=p[o+7],cz=p[o+8];
+    const d=(bz-cz)*(ax-cx)+(cx-bx)*(az-cz); if(Math.abs(d)<1e-9) return; const u=((bz-cz)*(x-cx)+(cx-bx)*(z-cz))/d,v=((cz-az)*(x-cx)+(ax-cx)*(z-cz))/d,w=1-u-v; if(u<-1e-4||v<-1e-4||w<-1e-4) return;
+    const e=u*ay+v*by+w*cy; if(e>y+.45||e<y-1.5||(best!==null&&e<=best)) return;
+    const n=Math.hypot((by-ay)*(cz-az)-(bz-az)*(cy-ay),d,(bx-ax)*(cy-ay)-(by-ay)*(cx-ax)); if(Math.abs(d)/n<.6) return; best=e });
+  return best;
+}
+function closest(px,py,pz,o,q){
+  const p=solid.at,ax=p[o],ay=p[o+1],az=p[o+2],abx=p[o+3]-ax,aby=p[o+4]-ay,abz=p[o+5]-az,acx=p[o+6]-ax,acy=p[o+7]-ay,acz=p[o+8]-az;
+  const set=(v,w)=>{q[0]=ax+abx*v+acx*w;q[1]=ay+aby*v+acy*w;q[2]=az+abz*v+acz*w};
+  let x=px-ax,y=py-ay,z=pz-az; const d1=abx*x+aby*y+abz*z,d2=acx*x+acy*y+acz*z; if(d1<=0&&d2<=0) return set(0,0);
+  x-=abx;y-=aby;z-=abz; const d3=abx*x+aby*y+abz*z,d4=acx*x+acy*y+acz*z; if(d3>=0&&d4<=d3) return set(1,0);
+  const vc=d1*d4-d3*d2; if(vc<=0&&d1>=0&&d3<=0) return set(d1/(d1-d3),0);
+  x=px-ax-acx;y=py-ay-acy;z=pz-az-acz; const d5=abx*x+aby*y+abz*z,d6=acx*x+acy*y+acz*z; if(d6>=0&&d5<=d6) return set(0,1);
+  const vb=d5*d2-d1*d6; if(vb<=0&&d2>=0&&d6<=0) return set(0,d2/(d2-d6));
+  const va=d3*d6-d5*d4; if(va<=0&&d4-d3>=0&&d5-d6>=0){const w=(d4-d3)/((d4-d3)+(d5-d6)); return set(1-w,w)}
+  const k=1/(va+vb+vc); set(vb*k,vc*k);
+}
+const HEIGHTS=[.5,1.05,1.55], q=[0,0,0];
+// Keeps a person-sized space free of walls and furniture. Anything lower than 28 cm is stepped over.
+function pushOut(x,z,floor){
+  const p=solid.at, out=[x,z,0];
+  for(let pass=0;pass<4;pass++){ let hit=false;
+    near(out[0],out[1],WIDE,i=>{ if(solid.role[i]&34||gone(i)||passable(i)) return; const o=i*9,lo=Math.min(p[o+1],p[o+4],p[o+7])-floor,hi=Math.max(p[o+1],p[o+4],p[o+7])-floor; if(lo>1.77||hi<.28) return;
+      for(const h of HEIGHTS){ if(lo>h+WIDE||hi<h-WIDE) continue; closest(out[0],floor+h,out[1],o,q); const dx=out[0]-q[0],dy=floor+h-q[1],dz=out[1]-q[2],flat=Math.hypot(dx,dz),need=Math.sqrt(Math.max(0,WIDE*WIDE-dy*dy)); if(flat>=need-1e-4||flat<1e-5) continue; const k=(need-flat)/flat; out[0]+=dx*k;out[1]+=dz*k;hit=true } });
+    if(!hit) return out; out[2]=pass+1 }
+  return out;
+}
+function walkBy(dx,dz){
+  const n=Math.ceil(Math.hypot(dx,dz)/.05); for(let i=0;i<n;i++){
+    const to=pushOut(me.x+dx/n,me.z+dz/n,me.floor), g=ground(to[0],to[1],me.floor); if(g===null||to[2]===4&&Math.hypot(to[0]-me.x,to[1]-me.z)>.1) return; me.x=to[0];me.z=to[1];me.floor=g }
+}
+function standAtStart(){
+  me.yaw=scene.heading||0; me.pitch=0; return spotNear(0,0,0);
+}
+function spotNear(x0,z0,y0,fits){
+  const was={...me}, step=fits?.3:.15, ways=fits?8:12;
+  for(let r=0;r<40;r++)for(let a=0;a<(r?ways:1);a++){const x=x0+Math.cos(a*6.2832/ways)*r*step,z=z0+Math.sin(a*6.2832/ways)*r*step,g=ground(x,z,y0); if(g===null) continue; const p=pushOut(x,z,g); if(Math.hypot(p[0]-x,p[1]-z)>.02) continue; me.x=x;me.z=z;me.y=me.floor=g; if(!fits||fits())return true}
+  Object.assign(me,was); return false;
+}
+const curve=v=>{const l=Math.hypot(v.x,v.y); if(l<.12) return {x:0,y:0}; const k=Math.min(1,(l-.12)/.88)**1.4/l; return {x:v.x*k,y:v.y*k}};
+function wish(){const m=curve(sticks.L); m.x+=keys.has('d')-keys.has('a'); m.y+=keys.has('s')-keys.has('w'); const l=Math.hypot(m.x,m.y); return l>1?{x:m.x/l,y:m.y/l}:m}
+function go(m,dt){if(!m.x&&!m.y) return; const c=Math.cos(me.yaw),s=Math.sin(me.yaw),k=1.7*dt; walkBy((m.x*c+m.y*s)*k,(-m.x*s+m.y*c)*k)}
+function stride(dt){
+  const v=curve(sticks.R); if(tilt){tilt.off-=v.x*2.3*dt; if(tilt.r){const r=look(); if(Math.abs(r[5])<.98) me.yaw=Math.atan2(r[2],r[8])}} else {me.yaw-=v.x*2.3*dt; me.pitch=Math.max(-1.4,Math.min(1.4,me.pitch-v.y*1.6*dt))}
+  go(wish(),dt); me.y+=(me.floor-me.y)*Math.min(1,dt*10);
+}
+// Rotations are 3x3, row by row.
+const rot=(axis,a)=>{const c=Math.cos(a),s=Math.sin(a);return axis==='x'?[1,0,0,0,c,-s,0,s,c]:axis==='y'?[c,0,s,0,1,0,-s,0,c]:[c,-s,0,s,c,0,0,0,1]};
+const turn=(a,b)=>{const o=[];for(let r=0;r<3;r++)for(let c=0;c<3;c++)o.push(a[r*3]*b[c]+a[r*3+1]*b[3+c]+a[r*3+2]*b[6+c]);return o};
+const look=()=>tilt&&tilt.r?turn(rot('y',tilt.off),tilt.r):turn(rot('y',me.yaw),rot('x',me.pitch));
+const viewOf=(r,e)=>new Float32Array([r[0],r[1],r[2],0,r[3],r[4],r[5],0,r[6],r[7],r[8],0,-(r[0]*e[0]+r[3]*e[1]+r[6]*e[2]),-(r[1]*e[0]+r[4]*e[1]+r[7]*e[2]),-(r[2]*e[0]+r[5]*e[1]+r[8]*e[2]),1]);
+function onTilt(e){
+  if(!tilt||e.beta===null) return; const d=Math.PI/180, side=(screen.orientation?screen.orientation.angle:0)*d;
+  tilt.r=turn(turn(turn(turn(rot('y',(e.alpha||0)*d),rot('x',e.beta*d)),rot('z',-e.gamma*d)),rot('x',-Math.PI/2)),rot('z',-side));
+  if(tilt.off===null) tilt.off=me.yaw-Math.atan2(tilt.r[2],tilt.r[8]);
+}
+function setTilt(on){
+  removeEventListener('deviceorientation',onTilt);
+  if(!on){ if(tilt&&tilt.r){const r=look();me.pitch=Math.max(-1.4,Math.min(1.4,Math.asin(Math.max(-1,Math.min(1,-r[5])))))} tilt=null; return }
+  const mine=tilt={off:null,r:null}; addEventListener('deviceorientation',onTilt);
+  setTimeout(()=>{if(tilt===mine&&!mine.r){setTilt(false);refresh();say('This phone does not share its movement with the browser.')}},1500);
+}
+let hintTimer=0; const hint=text=>{say(text);clearTimeout(hintTimer);hintTimer=setTimeout(()=>{if($('say').textContent===text)say('')},5000)};
+const ready=()=>!!solid&&solid.id===current; let preparing=null;
+function prepare(){
+  if(ready()) return Promise.resolve(); if(preparing&&preparing.id===current) return preparing.done;
+  const id=current, mine=preparing={id}; mine.done=get(`m/${id}/solids.bin`,'arrayBuffer').then(b=>{if(id===current)buildSolid(id,b)}).finally(()=>{if(preparing===mine)preparing=null}); return mine.done;
+}
+async function openWalk(){
+  if(!model) return; open=''; $('enter').disabled=true; if(!await stand()){refresh();return}
+  inside=true; refresh(); hint(touch?'Left thumb walks, right thumb looks around':'W A S D walks, drag to look around');
+}
+function leaveWalk(){setTilt(false);inside=false;open='';say('');for(const k of 'LR')release(k);keys.clear();refresh()}
+$('enter').onclick=openWalk;
+$('leave').onclick=()=>xr?xr.end():leaveWalk();
+$('tags').onclick=()=>toggle('layers');
+$('bump').onclick=()=>toggle('collision');
+$('size').onclick=()=>toggle('scale');
+$('inside').onclick=()=>xr?xr.end():startAR(true);
+$('tilt').onclick=()=>{setTilt(!tilt);refresh();if(tilt)hint('Turn your phone to look around')};
+const release=k=>{sticks[k].x=sticks[k].y=0;$('stick'+k).firstElementChild.style.transform=''};
+for(const k of 'LR'){
+  const el=$('stick'+k); let id=null; const put=e=>{const b=el.getBoundingClientRect();let x=(e.clientX-b.left-b.width/2)/44,y=(e.clientY-b.top-b.height/2)/44;const l=Math.hypot(x,y);if(l>1){x/=l;y/=l}sticks[k].x=x;sticks[k].y=y;el.firstElementChild.style.transform=`translate(${x*38}px,${y*38}px)`};
+  el.onpointerdown=e=>{e.preventDefault();id=e.pointerId;try{el.setPointerCapture(id)}catch{}put(e)}; el.onpointermove=e=>{if(e.pointerId===id)put(e)}; el.onpointerup=el.onpointercancel=el.onlostpointercapture=e=>{if(e.pointerId===id){id=null;release(k)}}; el.oncontextmenu=e=>e.preventDefault();
+}
+const KEYS={KeyW:'w',KeyA:'a',KeyS:'s',KeyD:'d',ArrowUp:'w',ArrowLeft:'a',ArrowDown:'s',ArrowRight:'d'};
+addEventListener('keydown',e=>{if(!inside)return;if(KEYS[e.code]){keys.add(KEYS[e.code]);e.preventDefault()}else if(e.code==='Escape')$('leave').click()});
+addEventListener('keyup',e=>keys.delete(KEYS[e.code])); addEventListener('blur',()=>keys.clear());
+
+// Life-size AR: the model stands around you and you walk through it on your own feet. The left stick
+// moves you further when your room is too small, and stairs lift you to the next floor.
+function stepIn(){life={set:true,yaw:aim.yaw-me.yaw,floor:aim.y}; settle(aim.eye); refresh(); hint('Walk around, or use the left thumbstick')}
+function settle(eye){const c=Math.cos(life.yaw),s=Math.sin(life.yaw);life.x=eye.x-(c*me.x+s*me.z);life.z=eye.z-(c*me.z-s*me.x)}
+// Real steps move you through the model, sticks move and turn the model around you.
+function follow(eye,cam,turnBy,dt){
+  let c=Math.cos(life.yaw),s=Math.sin(life.yaw); const dx=eye.x-life.x,dz=eye.z-life.z; me.x=c*dx-s*dz; me.z=s*dx+c*dz;
+  const g=ground(me.x,me.z,me.floor); if(g!==null) me.floor=g;
+  life.yaw+=turnBy; me.yaw=cam-life.yaw; go(wish(),dt); me.y+=(me.floor-me.y)*Math.min(1,dt*10); settle(eye);
+  c=Math.cos(life.yaw);s=Math.sin(life.yaw); return new Float32Array([c,0,-s,0,0,1,0,0,s,0,c,0,life.x,life.floor-me.y,life.z,1]);
+}
+function lifeSize(f,pose,layer,dt){
+  const m=pose.transform.matrix, eye=pose.transform.position, cam=Math.abs(m[9])<.98?Math.atan2(m[8],m[10]):life.cam||0; life.cam=cam; let place, options;
+  if(!life.set){
+    let found=null; if(hits)for(const h of f.getHitTestResults(hits)){const p=h.getPose(space); if(p&&p.transform.matrix[5]>.8&&p.transform.position.y<eye.y-.4){found={x:p.transform.position.x,y:p.transform.position.y,z:p.transform.position.z,yaw:cam,eye:{x:eye.x,z:eye.z}};break}}
+    if(!!found!==!!aim) say(found?'Tap to step inside':'Point the phone at the floor'); aim=found; if(!aim) return;
+    place=new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,aim.x,aim.y+.005,aim.z,1]); options={step:true};
+  }else{
+    place=follow(eye,cam,curve(sticks.R).x*2.3*dt,dt); options={inside:true};
+  }
+  for(const v of pose.views){const r=layer.getViewport(v); gl.viewport(r.x,r.y,r.width,r.height); paint(v.projectionMatrix,v.transform.inverse.matrix,place,options)}
+}
+
+// ---- VR: the same walk inside a headset's own browser, such as the Quest's ----
+// Left stick walks, right stick turns, trigger or pinch moves you to a point on the floor, X or A opens the panel.
+let vrReady=false, vr=null;
+async function checkVR(){if(!APP&&navigator.xr)try{vrReady=await navigator.xr.isSessionSupported('immersive-vr')}catch{}}
+async function startVR(){
+  if(!model||!ready()) return; open=''; setTilt(false);
+  if(!inside){if(!standAtStart()){say('There is no clear floor near the starting point. Send the model again with a new one.');return} inside=true}
+  let s; try{s=await navigator.xr.requestSession('immersive-vr',{optionalFeatures:['local-floor']})}catch(e){say('VR could not start. Allow it for this page and try again.');refresh();return}
+  try{
+    await gl.makeXRCompatible(); const layer=new XRWebGLLayer(s,gl,{antialias:true}); if(layer.fixedFoveation!==undefined) layer.fixedFoveation=.6; s.updateRenderState({baseLayer:layer,depthNear:.05,depthFar:200});
+    let floor=true; try{space=await s.requestReferenceSpace('local-floor')}catch{space=await s.requestReferenceSpace('local');floor=false}
+    if(s.updateTargetFrameRate) s.updateTargetFrameRate(72).catch(()=>{});
+    vr={floor,scale:1,fps:0,frames:0,since:0,good:0,turned:false,pressed:false,panel:null,rays:[]};
+  }catch(e){console.error(e);say('VR could not start on this device.');s.end();return}
+  life={set:false}; xr=s; lastXR=0; s.addEventListener('end',()=>{vr=null;endAR()}); s.addEventListener('select',e=>{const p=e.frame.getPose(e.inputSource.targetRaySpace,space);if(p)pick(ray(p))}); refresh(); s.requestAnimationFrame(vrFrame);
+}
+const ray=p=>{const m=p.transform.matrix;return {m,o:[m[12],m[13],m[14]],d:[-m[8],-m[9],-m[10]]}};
+// Lowers the sharpness a little when the headset cannot keep up, and raises it again later.
+function pace(time,rate){
+  if(!vr.since){vr.since=time;return} if(++vr.frames<72) return;
+  vr.fps=Math.round(vr.frames*1000/(time-vr.since)); vr.frames=0; vr.since=time; if(vr.panel) vr.panel.fresh=true;
+  if(vr.fps<rate*.88){vr.good=0;vr.scale=Math.max(.5,vr.scale-.1)} else if(++vr.good>8&&vr.scale<1){vr.good=0;vr.scale=Math.min(1,vr.scale+.05)}
+}
+function vrFrame(time,f){
+  const s=f.session; if(xr!==s||!vr) return; s.requestAnimationFrame(vrFrame);
+  const layer=s.renderState.baseLayer, dt=Math.min(.05,(time-(lastXR||time))/1000); lastXR=time;
+  gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer); gl.clearColor(.867,.851,.816,1); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  const pose=f.getViewerPose(space); if(!pose||!model) return; pace(time,s.frameRate||72);
+  let turnBy=0, press=false; sticks.L.x=sticks.L.y=0; vr.rays=[];
+  for(const i of s.inputSources){
+    const g=i.gamepad, p=i.targetRayMode!=='gaze'&&f.getPose(i.targetRaySpace,space); if(p) vr.rays.push(ray(p));
+    if(!g||g.axes.length<4) continue; press=press||[4,5].some(b=>g.buttons[b]&&g.buttons[b].pressed);
+    if(i.handedness==='left'){sticks.L.x=g.axes[2];sticks.L.y=g.axes[3]} else {const x=g.axes[2]; if(!vr.turned&&Math.abs(x)>.7){vr.turned=true;turnBy=Math.sign(x)*Math.PI/6} else if(Math.abs(x)<.4)vr.turned=false}
+  }
+  const m=pose.transform.matrix, eye=pose.transform.position, cam=Math.abs(m[9])<.98?Math.atan2(m[8],m[10]):life.cam||0;
+  if(!life.set){life={set:true,yaw:cam-me.yaw,floor:vr.floor?0:eye.y-EYE};settle(eye)} life.cam=cam;
+  if(press&&!vr.pressed) vr.panel=vr.panel?null:makePanel(eye,cam); vr.pressed=press;
+  const place=follow(eye,cam,turnBy,dt); let over=-1; if(vr.panel){for(const r of vr.rays){r.hit=touchPanel(r);if(r.hit&&r.hit.row>=0)over=r.hit.row} drawPanel(over)}
+  shown=0;
+  for(const v of pose.views){
+    if(v.requestViewportScale) v.requestViewportScale(vr.scale); const r=layer.getViewport(v), view=v.transform.inverse.matrix; if(!r||!r.width) continue; gl.viewport(r.x,r.y,r.width,r.height);
+    paint(v.projectionMatrix,view,place,{inside:true}); extras(v.projectionMatrix,view);
+  }
+}
+// Where a pointer meets the floor you stand on, up to 7 metres away.
+function floorSpot(r){if(r.d[1]>-.08) return null; const t=(life.floor-r.o[1])/r.d[1],x=r.d[0]*t,z=r.d[2]*t,far=Math.hypot(x,z); return t>0&&far>.8&&far<7?[r.o[0]+x,life.floor,r.o[2]+z]:null}
+function pick(r){
+  if(vr.panel){const h=touchPanel(r); if(h&&vr.panel.rows[h.row]) vr.panel.rows[h.row].act(); else if(!h) vr.panel=null; return}
+  // You go as far as you could walk, so walls still stop you.
+  const p=floorSpot(r); if(!p) return; const c=Math.cos(life.yaw),s=Math.sin(life.yaw),ex=life.x+c*me.x+s*me.z,ez=life.z+c*me.z-s*me.x,dx=p[0]-ex,dz=p[2]-ez; walkBy(c*dx-s*dz,s*dx+c*dz); settle({x:ex,z:ez});
+}
+const PW=.62, PH=.79, CW=640, CH=816, TOP=88, ROW=80;
+let board=null;
+function makePanel(eye,cam){
+  if(!board){const c=document.createElement('canvas');c.width=CW;c.height=CH;board={c,g:c.getContext('2d'),tex:gl.createTexture()}}
+  const c=Math.cos(cam),s=Math.sin(cam), p={x:[c,0,-s],n:[s,0,c],o:[eye.x-s*1.1,eye.y-.12,eye.z-c*1.1],page:0,fresh:true,over:-1,rows:[]}; fillPanel(p); return p;
+}
+function fillPanel(p){
+  const names=tagNames(), each=names.length>6?5:6, pages=Math.max(1,Math.ceil(names.length/each)); p.page%=pages;
+  p.rows=names.slice(p.page*each,p.page*each+each).map(n=>({text:n,right:hidden.has(n)?'Hidden':'Shown',off:hidden.has(n),act(){hidden.has(n)?hidden.delete(n):hidden.add(n);store.set('hidden:'+scene.name,[...hidden]);applyLayers();fillPanel(p)}}));
+  if(!names.length) p.rows.push({text:'No layers in this project',right:'',off:true,act(){}});
+  if(pages>1) p.rows.push({text:'More layers',right:`${p.page+1} of ${pages}`,act(){p.page++;fillPanel(p)}});
+  const all=kinds(), any=all.some(k=>!soft[k[0]]); if(all.length) p.rows.unshift({text:'Collision',right:any?'Solid':'Walk through',off:!any,act(){for(const k of all)soft[k[0]]=any;changeSolid();fillPanel(p)}});
+  p.rows.push({text:'Back to the start',right:'',act(){vr.panel=null;standAtStart();life={set:false,cam:life.cam}}}); p.rows.push({text:'Leave VR',right:'',act(){xr.end()}}); p.fresh=true;
+}
+function touchPanel(r){
+  const p=vr.panel, w=[p.o[0]-r.o[0],p.o[1]-r.o[1],p.o[2]-r.o[2]], k=dot(r.d,p.n); if(k>-.05) return null; const t=dot(w,p.n)/k; if(t<0) return null;
+  const h=[0,1,2].map(i=>r.o[i]+r.d[i]*t-p.o[i]), x=dot(h,p.x), y=h[1]; if(Math.abs(x)>PW/2||Math.abs(y)>PH/2) return null;
+  return {t,row:Math.floor(((PH/2-y)/PH*CH-TOP)/ROW)};
+}
+function drawPanel(over){
+  const p=vr.panel; if(over>=p.rows.length) over=-1; if(!p.fresh&&p.over===over) return; p.fresh=false; p.over=over; const g=board.g;
+  g.fillStyle='#172728'; g.fillRect(0,0,CW,CH); g.textBaseline='middle'; g.fillStyle='#7fdcc0'; g.font='600 34px system-ui,sans-serif'; g.fillText('Layers',32,46); g.textAlign='right'; g.fillStyle='#b4c4c1'; g.font='24px system-ui,sans-serif'; g.fillText(vr.fps?vr.fps+' fps':'',CW-32,46); g.textAlign='left';
+  p.rows.forEach((r,i)=>{const y=TOP+i*ROW; if(i===over){g.fillStyle='#2c4647';g.fillRect(12,y,CW-24,ROW)} g.fillStyle='#ffffff24'; g.fillRect(32,y,CW-64,1); g.font='30px system-ui,sans-serif'; g.fillStyle=r.off?'#b4c4c1':'#f3f7f6'; g.fillText(r.text,32,y+ROW/2,r.right?410:CW-64); g.textAlign='right'; g.fillStyle=r.off?'#b4c4c1':'#7fdcc0'; g.fillText(r.right,CW-32,y+ROW/2); g.textAlign='left'});
+  gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,board.tex); gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,false); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,board.c); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+}
+// The controllers, their pointers, the ring on the floor and the panel. Uses the program paint() left active.
+function extras(proj,view){
+  const u=prog.u, draw=(what,kind,m,low,unit)=>{gl.uniform1i(u.kind,kind);gl.uniformMatrix4fv(u.mvp,false,mul(proj,mul(view,m)));gl.uniform3fv(u.low,low);gl.uniform3fv(u.unit,unit);gl.bindVertexArray(what.vao);gl.drawElements(gl.TRIANGLES,what.count,gl.UNSIGNED_INT,0)}, p=vr.panel;
+  gl.enable(gl.DEPTH_TEST);
+  if(p){gl.bindTexture(gl.TEXTURE_2D,board.tex);draw(flat,4,new Float32Array([...p.x,0,...p.n,0,0,-1,0,0,...p.o,1]),[-PW/2,0,-PH/2],[PW,1,PH])}
+  for(const r of vr.rays){
+    gl.uniform4f(u.tint,.09,.15,.16,1); draw(slab,5,r.m,[-.018,-.018,0],[.036,.036,.09]); gl.uniform4f(u.tint,.5,.86,.75,1);
+    const spot=!p&&floorSpot(r), far=p?(r.hit?r.hit.t:.4):spot?.4:0; if(far) draw(slab,5,r.m,[-.0015,-.0015,-far],[.003,.003,far]);
+    if(p&&r.hit) draw(slab,5,r.m,[-.006,-.006,-r.hit.t-.002],[.012,.012,.006]);
+    if(spot){gl.enable(gl.BLEND);gl.depthMask(false);draw(flat,3,new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,spot[0],spot[1]+.012,spot[2],1]),[-.22,0,-.22],[.44,1,.44]);gl.disable(gl.BLEND);gl.depthMask(true)}
+  }
+  gl.bindVertexArray(null);
+}
+
+// ---- QR code, version 3, error level L, mask 0. Holds 53 characters. ----
+function qr(text){
+  const N=29, bytes=[...new TextEncoder().encode(text)]; if(bytes.length>53) return null;
+  let bits='0100'+bytes.length.toString(2).padStart(8,'0')+bytes.map(b=>b.toString(2).padStart(8,'0')).join('')+'0000'; bits=bits.slice(0,440); while(bits.length%8)bits+='0';
+  const data=bits.match(/.{8}/g).map(b=>parseInt(b,2)); for(let i=0;data.length<55;i++)data.push(i%2?17:236);
+  const exp=[],log=[]; for(let i=0,x=1;i<255;i++){exp[i]=x;log[x]=i;x<<=1;if(x>255)x^=285} const times=(a,b)=>a&&b?exp[(log[a]+log[b])%255]:0;
+  let gen=[1]; for(let i=0;i<15;i++){const n=Array(gen.length+1).fill(0);gen.forEach((g,j)=>{n[j]^=g;n[j+1]^=times(g,exp[i])});gen=n}
+  const rem=[...data,...Array(15).fill(0)]; for(let i=0;i<55;i++){const f=rem[i];if(f)gen.forEach((g,j)=>rem[i+j]^=times(g,f))}
+  const stream=[...data,...rem.slice(55)].map(b=>b.toString(2).padStart(8,'0')).join('');
+  const m=Array.from({length:N},()=>Array(N).fill(null)), box=(r,c)=>{for(let y=-1;y<8;y++)for(let x=-1;x<8;x++){const a=r+y,b=c+x;if(a<0||b<0||a>=N||b>=N)continue;const e=Math.max(Math.abs(y-3),Math.abs(x-3));m[a][b]=+(e!==2&&e<4)}};
+  box(0,0);box(0,N-7);box(N-7,0); for(let i=8;i<N-8;i++)m[6][i]=m[i][6]=+(i%2===0);
+  for(let y=-2;y<3;y++)for(let x=-2;x<3;x++)m[22+y][22+x]=+(Math.max(Math.abs(x),Math.abs(y))!==1);
+  const fmt='111011111000100'; for(let i=0;i<15;i++){const b=+fmt[i]; if(i<6)m[8][i]=b;else if(i<8)m[8][i+1]=b;else if(i===8)m[7][8]=b;else m[14-i][8]=b; if(i<7)m[N-1-i][8]=b;else m[8][N-15+i]=b} m[N-8][8]=1;
+  let k=0,up=true; for(let c=N-1;c>0;c-=2){if(c===6)c--; for(let i=0;i<N;i++){const r=up?N-1-i:i; for(const x of [c,c-1])if(m[r][x]===null){const b=k<stream.length?+stream[k]:0;k++;m[r][x]=b^+((r+x)%2===0)}} up=!up}
+  return m;
+}
+function showPhone(address){
+  $('link').textContent=address; const m=qr(address), c=$('qr'); if(!m){c.hidden=true;return} const g=c.getContext('2d'); g.fillStyle='#fff'; g.fillRect(0,0,37,37); g.fillStyle='#000'; m.forEach((row,y)=>row.forEach((v,x)=>v&&g.fillRect(x+4,y+4,1,1)));
+}
+
+// ---- main menu ----
+// The project used last stands on the stage at the top, the others are listed below it. Google Drive and the settings have their own pages.
+let tab='projects', busy=null, boot=true, updates=false;
+const seen=()=>home||open==='projects';
+const icon=(name,size)=>{const s=document.createElementNS('http://www.w3.org/2000/svg','svg'),u=document.createElementNS('http://www.w3.org/2000/svg','use');s.setAttribute('width',size);s.setAttribute('height',size);s.setAttribute('class','ic');s.setAttribute('aria-hidden','true');u.setAttribute('href','#'+name);s.append(u);return s};
+const make=(tag,cls,...inside)=>{const e=document.createElement(tag);if(cls)e.className=cls;e.append(...inside);return e};
+// "Armando 21 - Two Apartments AkSketchVr" is shown as "Armando 21" with "Two Apartments" below it.
+const tidy=n=>n.replace(/[\s_-]+aksketchvr$/i,'').trim()||n;
+function halves(n){n=tidy(n);const m=n.match(/^(.{2,}?)\s+[-–—|]\s+(.+)$/);return m?[m[1],m[2]]:[n,'']}
+function day(t){const d=new Date(t),a=new Date();a.setHours(0,0,0,0);const n=Math.round((a-new Date(d).setHours(0,0,0,0))/864e5);return n<=0?'today':n===1?'yesterday':d.toLocaleDateString([],{day:'numeric',month:'short',...(d.getFullYear()===a.getFullYear()?{}:{year:'numeric'})})}
+const fate=p=>usedAt(p)?'Opened '+day(usedAt(p)):'Added '+day(p.time);
+// What Google Drive or the PC has and the phone does not. A project in both places is offered once.
+function fresh(){const a=drive==='in'?driveList.filter(newer):[];return [...a,...(APP&&paired?pcList.filter(newer).filter(p=>!a.some(q=>q.key===p.key&&q.time>=p.time)):[])]}
+const source=p=>(projects.some(q=>q.key===p.key)?'New version ':'New ')+(p.file?'in Google Drive':'on your PC');
+
+function item(p,sub,end,act,cls){
+  const pic=make('span','pic'), url=pics.get(p.key||p.id)?.url; if(url){const i=make('img');i.src=url;i.alt='';pic.append(i)}else pic.append(icon('iHouse',34));
+  const b=make('button','item',pic,make('span','txt',make('b','',tidy(p.name)),make('small','',sub))); if(end)b.append(make('span','end '+(cls||''),end)); b.onclick=act; return b;
+}
+function line(text,sub,act,mark='iNext'){const s=make('span','',text);if(sub)s.append(make('small','',sub));const b=make('button','line',s);if(mark)b.append(icon(mark,20));b.onclick=act;return b}
+
+function showHome(){
+  $('home').hidden=!home; if(!home) return; if(CLIENT){showWelcome();return}
+  const typing=document.activeElement; if(typing&&typing.tagName==='INPUT'&&$('page').contains(typing)&&!busy) return;
+  $('home').className=tab+(busy?' busy':'')+(boot?' boot':'');
+  const more=fresh(), p=busy||projects[0]||more[0], pic=p&&pics.get(p.key||p.id)?.url;
+  $('upd').hidden=!APP; $('updDot').hidden=!(appNew||more.length); $('upd').setAttribute('aria-label',appNew||more.length?'Update, something new is ready':'Update');
+  $('heroPic').hidden=!pic; $('heroMark').style.display=pic?'none':''; if(pic&&$('heroPic').src!==pic) $('heroPic').src=pic;
+  const [name,rest]=p?halves(p.name):['No projects yet',''];
+  $('heroName').textContent=name; $('heroSub').textContent=busy?$('say').textContent:p?rest||(projects[0]?fate(p):source(p)):drive==='in'||!APP?'Send one from SketchUp: Extensions, AkSketchVr, Send to app.':'Sign in to Google Drive to get your projects.';
+  $('heroOpen').hidden=!p&&(drive==='in'||!APP); $('heroOpen').textContent=!p?'Sign in':projects[0]?'Open':'Download';
+  $('heroOpen').onclick=()=>{if(!p){openTab('drive');if(!driveCode)signIn()}else projects[0]?enter(p.id):copy(p)}; $('heroShow').onclick=()=>{if(p&&!busy&&!boot&&projects[0])enter(p.id)};
+  $('heroBar').hidden=!busy||!busy.size; $('heroShare').hidden=!sharePage||!!busy||drive!=='in'||!inDrive(projects[0]); $('heroShare').onclick=()=>{const q=inDrive(projects[0]);if(q)openShare(q)};
+  const nav=$('tabs'); nav.hidden=!APP; nav.replaceChildren(...[['projects','Projects','iHouse'],['drive','Google Drive','iCloud'],['settings','Settings','iSet']].map(([id,text,i])=>{const b=make('button','',icon(i,25),text);if(id===tab)b.setAttribute('aria-current','page');b.onclick=()=>openTab(id);return b}));
+  const page=$('page'), at=page.dataset.tab===tab?page.scrollTop:0; page.dataset.tab=tab; page.replaceChildren(...(tab==='drive'?drivePage():tab==='settings'?settingsPage():projectsPage(more))); page.scrollTop=at;
+  $('shade').hidden=!updates&&!sharing; $('panel').setAttribute('aria-label',sharing?'Share':'Updates'); if(updates||sharing) $('panel').replaceChildren(...(sharing?sharePanel():updatesPanel(more)));
+}
+function openTab(to){tab=to;removing=erasing=pairing=leaving=updates=picking=sharing=false;sure='';say('');refresh()}
+
+function projectsPage(more){
+  const out=more.filter(p=>projects.length||p!==more[0]).map(p=>item(p,source(p),icon('iDown',21),()=>copy(p)));
+  out.push(...projects.slice(1).map(p=>item(p,fate(p),'',()=>enter(p.id))));
+  if(!out.length&&projects.length) out.push(make('p','','Your other projects will be listed here. Send them from SketchUp and they appear by themselves.'));
+  if(!APP&&hasApp&&/Android/.test(navigator.userAgent)) out.push(line('Get the Android app','AR without Chrome, and projects from Google Drive',()=>{location.href='AkSketchVr.apk'},'iDown'));
+  return out;
+}
+
+function drivePage(){
+  const out=[make('h1','','Google Drive')], main=(t,f)=>{const b=make('button','main',t);b.onclick=f;return b};
+  if(driveNote) out.push(make('p','',driveNote));
+  if(driveCode) return [...out,make('p','',`Open ${driveCode.page.replace('https://','')}, type this code, sign in and allow AkSketchVr:`),make('p','code',driveCode.code),main('Copy the code and open the page',()=>native('driveOpen',driveCode.page,driveCode.code)),line('Cancel','',()=>{driveCode=null;driveNote='';native('driveStop');refresh()},'')];
+  if(drive==='out') return [...out,make('p','','Sign in once. After that, every project you send from SketchUp appears here, wherever you are.'),main('Sign in with Google',signIn)];
+  if(!drive) return [...out,make('p','','This version of the app cannot use Google Drive.')];
+  if(erasing) return [...out,make('p','','Choose the project to delete. It goes to the trash in Google Drive. Copies on your devices stay.'),
+    ...driveList.map(p=>item(p,'Sent '+day(p.time),sure===p.id?'Tap again':'Delete',()=>{if(sure!==p.id){sure=p.id;refresh();return} sure='';erasing=false;erase(p)},'wide'+(sure===p.id?' bad':''))),line('Done','',()=>{erasing=false;sure='';refresh()},'')];
+  if(picking) return [...out,make('p','','Choose the project to share with a client.'),...driveList.map(p=>item(p,p.shared?'Shared by link':'Private',p.shared?'Shared':'Share',()=>openShare(p),'wide')),line('Done','',()=>{picking=false;refresh()},'')];
+  if(!driveList.length&&!driveBusy&&!driveNote) out.push(make('p','','No projects yet. Send one from SketchUp: Extensions, AkSketchVr, Send to app.'));
+  for(const p of driveList){const own=projects.find(q=>q.key===p.key); out.push(newer(p)?item(p,own?'New version, sent '+day(p.time):'Sent '+day(p.time),icon('iDown',21),()=>copy(p)):item(p,'On this phone','Open',()=>own&&enter(own.id),'wide'))}
+  if(!driveBusy){out.push(make('h2','','Manage'),line('Check again','',askDrive,'iTurn')); if(driveList.length&&sharePage) out.push(line('Share with a client',driveList.some(p=>p.shared)?driveList.filter(p=>p.shared).length+' shared now':'A link that opens in any browser',()=>{picking=true;refresh()})); if(driveList.length) out.push(line('Delete from Google Drive','',()=>{erasing=true;sure='';refresh()}))}
+  out.push(line(leaving?'Tap again to sign out':'Sign out','',async()=>{if(!leaving){leaving=true;refresh();return} leaving=false; await native('driveOut'); drive='out'; driveList=[]; driveNote=''; appNew=null; refresh()},''));
+  return out;
+}
+
+function settingsPage(){
+  const out=[make('h1','','Settings')];
+  if(removing) return [...out,make('h2','','Remove from this phone'),make('p','','The project stays in Google Drive and on your PC.'),
+    ...projects.map(p=>item(p,fate(p),sure===p.id?'Tap again':'Remove',async()=>{if(sure!==p.id){sure=p.id;refresh();return} sure=''; await native('remove',p.id); forget(p); await list(); if(!projects.length) removing=false; refresh()},'wide'+(sure===p.id?' bad':''))),line('Done','',()=>{removing=false;sure='';refresh()},'')];
+  out.push(make('h2','','App'),line('Look for updates',appVersion?'You have the version of '+new Date(Date.UTC(2026,0,1)+appVersion*6e4).toLocaleString([],{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'',openUpdates));
+  if(projects.length) out.push(make('h2','','Projects'),line('Remove a project from this phone',projects.length===1?'1 project':projects.length+' projects',()=>{removing=true;sure='';refresh()}));
+  out.push(make('h2','','Your PC'),line('Watch the headset live','See and switch layers while someone walks in VR',()=>$('watch').click()));
+  if(!paired||pairing){
+    out.push(make('p','','Start Phone AR on the PC, use the same Wi-Fi, and type the 6-character code it shows.'));
+    const i=make('input'), b=make('button','','Connect'), f=make('form','pair',i,b); i.maxLength=8; i.autocomplete='off'; i.autocapitalize='none'; i.spellcheck=false; i.setAttribute('aria-label','Code from the PC');
+    f.onsubmit=async e=>{e.preventDefault(); b.disabled=true; say('Looking for the PC…');
+      try{pcList=JSON.parse(await native('connect',i.value)).projects;paired=true;pairing=false;pcState='';say('');i.blur();refresh()}
+      catch(x){b.disabled=false;say(x.message==='code'?'The PC did not accept this code. Check it and try again.':'No PC found. Check that Phone AR is running and both use the same Wi-Fi.')}};
+    out.push(f); if(pairing) out.push(line('Cancel','',()=>{pairing=false;refresh()},'')); return out;
+  }
+  out.push(line('Look for the PC',pcState||'Connected',()=>askPC('find'),'iTurn'),line('Connect to another PC','',()=>{pairing=true;refresh()}));
+  return out;
+}
+
+function openUpdates(){updates=true;sharing=false;say('');refresh();askDrive()}
+function updatesPanel(more){
+  const out=[make('h1','','Updates')], close=line('Close','',()=>{updates=false;refresh()},'');
+  if(drive!=='in') return [...out,make('p','','New versions of the app come through your Google Drive. Sign in to get them.'),line('Sign in with Google','',()=>{openTab('drive');if(!driveCode)signIn()}),close];
+  if(appNew){out.push(make('p','',appNote||'A newer AkSketchVr is ready, from '+when(appNew)+'.')); const b=make('button','main',appBusy||'Update the app'); b.disabled=!!appBusy; b.onclick=updateApp; out.push(b)}
+  out.push(...more.map(p=>item(p,source(p),icon('iDown',21),()=>copy(p))));
+  if(driveBusy) out.push(make('p','','Looking in your Google Drive…')); else if(driveNote) out.push(make('p','',driveNote)); else if(!appNew&&!more.length) out.push(make('p','','The app and all your projects are up to date.'));
+  return [...out,close];
+}
+$('upd').onclick=openUpdates; $('shade').onclick=e=>{if(e.target===$('shade')){updates=sharing=false;refresh()}};
+
+// ---- project pictures ----
+// Drawn on the phone from the model itself, once for each export, and kept in the phone's own storage.
+const pics=new Map(), failed=new Set(); let making=null, warm=null;
+const shelf=new Promise(ok=>{try{const r=indexedDB.open('pictures',1);r.onupgradeneeded=()=>r.result.createObjectStore('all');r.onsuccess=()=>ok(r.result);r.onerror=()=>ok(null)}catch{ok(null)}});
+async function onShelf(mode,act){const db=await shelf;if(!db)return null;return new Promise(ok=>{try{const t=db.transaction('all',mode),r=act(t.objectStore('all'));t.oncomplete=()=>ok(r&&r.result);t.onerror=t.onabort=()=>ok(null)}catch{ok(null)}})}
+function hang(key,id,blob){const old=pics.get(key);pics.set(key,{id,url:URL.createObjectURL(blob)});if(old)setTimeout(()=>URL.revokeObjectURL(old.url),2000)}
+async function findPictures(){for(const p of projects){const key=p.key||p.id;if(pics.has(key))continue;const got=await onShelf('readonly',s=>s.get(key));if(got&&got.blob)hang(key,got.id,got.blob)}}
+function forget(p){if(warm&&warm.id===p.id){scrap(warm.b);warm=null}const key=p.key||p.id;if(projects.some(q=>q!==p&&(q.key||q.id)===key))return;const o=pics.get(key);if(o)URL.revokeObjectURL(o.url);pics.delete(key);onShelf('readwrite',s=>s.delete(key))}
+async function snap(p,b){
+  const keep=[scene,model,cut,cap], s=b.scene, W=1200, top=s.high[1]>2.2?2:s.high[1]; let blob;
+  try{
+    scene=s; model={...b.model,off:new Set()}; cut=s.high[1]>2.2?2:Infinity; cap={count:0,key:''};
+    const l=s.low, h=[s.high[0],top,s.high[2]], t=[0,1,2].map(i=>(l[i]+h[i])/2), r=Math.hypot(h[0]-l[0],h[1]-l[1],h[2]-l[2])||1, d=r*2.6, view=lookAt([t[0]+d*.48,t[1]+d*.61,t[2]+d*.63],t), P=perspective(.46,1,d*.2,d*3), m=mul(P,view);
+    let x0=9,x1=-9,y0=9,y1=-9; for(let i=0;i<8;i++){const x=i&1?h[0]:l[0],y=i&2?h[1]:l[1],z=i&4?h[2]:l[2],w=m[3]*x+m[7]*y+m[11]*z+m[15],a=(m[0]*x+m[4]*y+m[8]*z+m[12])/w,c=(m[1]*x+m[5]*y+m[9]*z+m[13])/w; x0=Math.min(x0,a);x1=Math.max(x1,a);y0=Math.min(y0,c);y1=Math.max(y1,c)}
+    const g=.02, sx=(2-g)/(x1-x0), sy=(2-g)/(y1-y0), wide=(x1-x0)/(y1-y0), fit=new Float32Array([sx,0,0,0,0,sy,0,0,0,0,1,0,-(x0+x1)/2*sx,-(y0+y1)/2*sy,0,1]);
+    canvas.width=Math.round(wide>=1?W:W*wide); canvas.height=Math.round(wide>=1?W/wide:W);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,canvas.width,canvas.height); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    paint(mul(fit,P),view,ONE,{bare:true}); blob=new Promise(ok=>canvas.toBlob(ok,'image/webp',.9));
+  }finally{if(cap.vao){gl.deleteVertexArray(cap.vao);gl.deleteBuffer(cap.buffer)} [scene,model,cut,cap]=keep; dirty=true}
+  blob=await blob; if(!blob) return; const key=p.key||p.id; hang(key,p.id,blob); await onShelf('readwrite',s=>s.put({id:p.id,blob},key));
+}
+const pictured=p=>pics.get(p.key||p.id)?.id===p.id;
+// Projects that were copied before get their picture while the menu is open. The first one stays ready, so it opens at once.
+function drawMissing(){
+  if(!APP||making||busy||!home) return;
+  making=(async()=>{for(const p of [...projects]){if(!home||busy||copying) break; if(pictured(p)||failed.has(p.id)) continue; let b=null;
+    try{b=await build(p.id);await snap(p,b)}catch{failed.add(p.id)}
+    if(b){if(p.id===projects[0]?.id&&p.id!==current){if(warm)scrap(warm.b);warm={id:p.id,b}}else scrap(b)} if(home&&!busy)refresh()}})().finally(()=>{making=null});
+}
+
+// On the phone the project used last comes first. The same SketchUp file keeps its place when it is updated.
+const usedAt=p=>MENU&&store.get('used',{})[p.key||p.id]||0, byUse=(a,b)=>usedAt(b)-usedAt(a)||b.time-a.time;
+async function list(){if(APP){projects=JSON.parse(await native('list')).sort(byUse);paired=!!await native('paired');drive=await native('drive');return {projects}} const r=await get('projects.json','json');projects=r.projects.sort(byUse);return r}
+// ---- the client's page: one shared project, straight from the owner's Google Drive ----
+let shared={}, welcome={name:'AkSketchVr',text:'Opening…',size:0,again:false};
+function showWelcome(){
+  $('home').className='projects busy'+(welcome.again?' stuck':''); $('heroName').textContent=welcome.name; $('heroSub').textContent=welcome.again?welcome.text:busy&&$('say').textContent||welcome.text; $('heroBar').hidden=!welcome.size||welcome.again;
+  $('upd').hidden=$('tabs').hidden=true; $('shade').hidden=true; const b=$('heroOpen'); b.textContent='Try again'; b.style.display=welcome.again?'block':''; b.onclick=()=>openShared();
+}
+async function unzip(data){
+  const v=new DataView(data), out={}; let end=data.byteLength-22; while(end>=0&&v.getUint32(end,true)!==0x06054b50)end--; if(end<0) throw Error('damaged');
+  let at=v.getUint32(end+16,true); for(let i=v.getUint16(end+10,true);i>0;i--){
+    const how=v.getUint16(at+10,true), size=v.getUint32(at+20,true), n=v.getUint16(at+28,true), from=v.getUint32(at+42,true), name=new TextDecoder().decode(new Uint8Array(data,at+46,n)); at+=46+n+v.getUint16(at+30,true)+v.getUint16(at+32,true);
+    const start=from+30+v.getUint16(from+26,true)+v.getUint16(from+28,true), part=new Uint8Array(data,start,size);
+    if(how&&how!==8) throw Error('damaged'); out[name]=await new Response(how?new Blob([part]).stream().pipeThrough(new DecompressionStream('deflate-raw')):part).arrayBuffer();
+  }
+  return out;
+}
+async function openShared(){
+  const stop=text=>{busy=null;home=true;welcome={...welcome,text,again:true};say(text);refresh()}, OFF='The internet connection was lost. Try again.', GONE='This link is no longer shared. Ask for a new one.';
+  const id=location.hash.slice(1); if(!/^[\w-]{3,100}$/.test(id)) return stop('This link is not complete. Open it again from the message you received.');
+  if(!window.DecompressionStream) return stop('This browser is too old. Update it, or open the link in Chrome.');
+  welcome={name:'AkSketchVr',text:'Opening…',size:0,again:false}; busy=null; say('Opening…'); refresh();
+  const ask=what=>fetch(`${CLIENT.api}/drive/v3/files/${id}?${what}&key=${encodeURIComponent(CLIENT.key)}`,{credentials:'omit'}), refuse=s=>stop(s===404?GONE:'Google Drive is not giving out this project right now. Try again later.');
+  let about, all; try{
+    const a=await ask('fields=name,size,trashed'); if(!a.ok) return refuse(a.status); about=await a.json(); if(about.trashed) return stop(GONE);
+    welcome.name=halves(String(about.name).replace(/( \(phone\))?\.zip$/,''))[0]; welcome.size=+about.size||0; $('heroBar').firstElementChild.style.width='0'; refresh();
+    const r=await ask('alt=media'); if(!r.ok) return refuse(r.status);
+    const from=r.body.getReader(), parts=[]; let n=0; for(;;){const {done,value}=await from.read(); if(done)break; parts.push(value); n+=value.length; welcome.text=`${(n/1048576).toFixed(1)} of ${(welcome.size/1048576).toFixed(1)} MB`; $('heroSub').textContent=welcome.text; $('heroBar').firstElementChild.style.width=Math.min(100,n/welcome.size*100)+'%'}
+    if(n!==welcome.size) return stop(OFF); all=await new Blob(parts).arrayBuffer();
+  }catch{return stop(OFF)}
+  try{shared=await unzip(all);all=null}catch{return stop('This project is damaged. Ask for a new link.')}
+  projects=[{id,key:id,name:String(about.name).replace(/( \(phone\))?\.zip$/,''),time:0}]; await load(id); if(!model) stop($('say').textContent||'This project could not be opened.'); shared={'solids.bin':shared['solids.bin']};
+}
+if(CLIENT) addEventListener('hashchange',()=>location.reload());
+
+(async()=>{
+  if(!gl){say('This browser cannot show 3D models.');return}
+  canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();say('The phone ran out of graphics memory. Reload the page.')});
+  try{
+    if(CLIENT){setup(); drawDesk(); boot=false; refresh(); await checkVR(); await checkAR(); await openShared(); return}
+    setup(); drawDesk(); await checkVR(); const why=await checkAR(), r=await list(); const here=['127.0.0.1','localhost'].includes(location.hostname);
+    hasApp=!!r.app; if(here&&r.address){showPhone(r.address); if(r.app){$('appcode').hidden=false;$('appcode').lastElementChild.textContent=r.code}}
+    if(MENU){if(!vrReady)noAR=why||''; await goHome(); return}
+    refresh(); if(!projects.length){say('');toggle('projects');return}
+    await load(projects[0].id);
+  }catch(e){say(e.message)}
+})();
+</script>
+</body>
+</html>
