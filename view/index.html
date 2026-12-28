@@ -81,9 +81,10 @@ body.walk #shot{bottom:calc(min(236px,100vh - 124px) + env(safe-area-inset-botto
 #flash.on{animation:flash .45s ease-out}
 @keyframes flash{from{opacity:.85}to{opacity:0}}
 @media(max-height:520px){body.walk #sheet{right:calc(170px + env(safe-area-inset-right));max-height:calc(100vh - 84px)}}
-#fit{position:absolute;left:10px;top:calc(68px + env(safe-area-inset-top));display:flex;gap:8px}
-#fit button{pointer-events:auto;background:var(--panel);border-radius:12px;white-space:nowrap}
-#fit button[aria-pressed=true]{background:var(--mint);color:var(--ink);font-weight:650}
+#fit,#rest{position:absolute;left:10px;top:calc(68px + env(safe-area-inset-top));display:flex;gap:8px}
+#fit button,#rest button{pointer-events:auto;background:var(--panel);border-radius:12px;white-space:nowrap}
+#rest button{touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#fit button[aria-pressed=true],#rest button[aria-pressed=true]{background:var(--mint);color:var(--ink);font-weight:650}
 #match{position:absolute;inset:0;pointer-events:auto;touch-action:none;z-index:3}
 #match canvas{visibility:visible!important}
 #plan{position:absolute;inset:0;width:100%;height:100%;background:var(--paper);touch-action:none}
@@ -228,6 +229,7 @@ body.home:has(#home.busy) #say,body.home:has(#home.boot) #say:not(.bad){display:
     <div id="stickL" class="stick" role="img" aria-label="Thumbstick to walk"><i></i></div><div id="stickR" class="stick" role="img" aria-label="Thumbstick to look around"><i></i></div>
   </section>
   <div id="fit" hidden><button id="fitGo">Match 2 corners</button><button id="see" aria-pressed="false">See-through</button><button id="tuneGo" hidden>Adjust</button></div>
+  <div id="rest" hidden><button id="onTable">Table</button><button id="onFloor">Floor</button><button id="usual" hidden>Use 75 cm</button><button id="lower" aria-label="Lower the model 1 cm">Lower</button><button id="higher" aria-label="Raise the model 1 cm">Higher</button></div>
   <section id="tune" aria-label="Adjust the place of the model" hidden><p>One tap moves the model 1 cm. Hold to go on.</p><div>
     <button data-m="turn,1" aria-label="Turn left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v5h5M5.500 10a7 7 0 1 1-.3 5.500"/></svg></button><button data-m="0,1" aria-label="Move away from me"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button><button data-m="turn,-1" aria-label="Turn right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v5h-5M18.500 10a7 7 0 1 0 .3 5.500"/></svg></button><button id="tuned">Done</button>
     <button data-m="-1,0" aria-label="Move left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button><button data-m="0,-1" aria-label="Move towards me"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M5 13l7 7 7-7"/></svg></button><button data-m="1,0" aria-label="Move right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button><button id="untune">Undo</button>
@@ -274,11 +276,12 @@ const appXR={isSessionSupported:async()=>await native('arCheck')==='ready',reque
     requestAnimationFrame(f){this.next=f},addEventListener(n,f){ended=f},end(){if(arSession!==this)return;arSession=null;native('arStop');if(ended)ended()}};
 }};
 // The phone calls this for every camera picture and draws whatever it returns.
-window.__xr=(cam,hit,held,lens)=>{
+window.__xr=(cam,all,held,lens,lowest)=>{
   const s=arSession; if(!s||!s.next) return null; const go=s.next; s.next=null; drawn=null;
   const pose={transform:{matrix:cam,position:{x:cam[12],y:cam[13],z:cam[14]}},views:[{projectionMatrix:lens?[lens[0],0,0,0,0,lens[1],0,0,lens[2],lens[3],-1,-1,0,0,-.06,0]:null,transform:{inverse:{matrix:null}}}]};
-  const spotHit=hit&&{getPose:()=>spotAt(hit),createAnchor:async()=>{await native('arAnchor',hit.join());return {anchorSpace:'held',delete(){native('arAnchor','')}}}};
-  go(performance.now(),{session:s,getViewerPose:()=>pose,getHitTestResults:()=>hit?[spotHit]:[],getPose:()=>held?spotAt(held):null}); return drawn;
+  // Each hit is x, y, z and 1 when it comes from the depth picture instead of a surface the phone knows.
+  const spots=all.map(hit=>({rough:hit[3]===1,getPose:()=>spotAt(hit.slice(0,3)),createAnchor:()=>pinApp(hit.slice(0,3))}));
+  go(performance.now(),{session:s,lowest,getViewerPose:()=>pose,getHitTestResults:()=>spots,getPose:()=>held?spotAt(held):null}); return drawn;
 };
 window.__xrEnd=why=>{if(xr){xr.end();say(why||'')}};
 window.__back=()=>{if(match)endMatch();else if(xr)xr.end();else if(!$('live').hidden)$('back').click();else if(home){if(busy||boot)return false;if(updates||sharing)updates=sharing=false;else if(removing||erasing||pairing||picking){removing=erasing=pairing=picking=false;sure=''}else if(tab!=='projects')tab='projects';else return false;say('');document.activeElement?.blur();refresh()}else if(open){open='';refresh()}else if(inside)leaveWalk();else if(MENU&&model)goHome();else return false;return true};
@@ -616,6 +619,8 @@ function refresh(){
   document.body.classList.toggle('matching',!!match); document.body.classList.toggle('walk',inside); $('walk').hidden=!inside; $('inside').textContent=xr?'Exit AR':'AR'; $('inside').disabled=!xr&&arState!=='ready'; $('tilt').hidden=!!xr||!touch; $('tilt').setAttribute('aria-pressed',!!tilt); $('tags').setAttribute('aria-expanded',open==='layers'); $('bump').setAttribute('aria-expanded',open==='collision'); if(open==='view'&&(xr||!inside)) open=''; $('wide').hidden=!!xr; $('wide').setAttribute('aria-expanded',open==='view'); $('size').hidden=!xr||!!vr; $('size').setAttribute('aria-expanded',open==='scale');
   $('stickL').hidden=$('stickR').hidden=!touch||!!xr&&(!life.set||!!life.lock);
   $('fit').hidden=!(xr&&inside)||!!vr||!!open||!!match; $('fitGo').textContent=life.lock?'Match again':'Match 2 corners'; $('tuneGo').hidden=!life.lock; $('tuneGo').setAttribute('aria-pressed',!!life.tune); $('tune').hidden=!life.tune||!!open; $('see').hidden=!life.set; $('see').setAttribute('aria-pressed',see<1);
+  const small=!!xr&&!vr&&!inside, seek=small&&placing; $('rest').hidden=!small||!!open||!seek&&surface!=='table'; $('onTable').hidden=$('onFloor').hidden=!seek; $('lower').hidden=$('higher').hidden=seek; $('usual').hidden=!(seek&&surface==='table'&&stuck&&lowest!==null&&!usual);
+  $('onTable').setAttribute('aria-pressed',surface==='table'); $('onFloor').setAttribute('aria-pressed',surface==='floor'); if(APP&&sensing!==(seek&&surface==='table')){sensing=!sensing;native('arDepth',sensing?'1':'').catch(()=>{})}
   $('shot').hidden=home||!model||!!open||!!match||!!life.tune||!!vr||!!xr&&!APP||!$('live').hidden; $('shot').disabled=shooting;
   for(const b of document.querySelectorAll('[data-open]')){b.setAttribute('aria-expanded',open===b.dataset.open);b.disabled=!model}
   $('title').setAttribute('aria-expanded',open==='projects'); $('eye').hidden=!!xr||!!CLIENT; $('phone').hidden=!!xr||!$('link').textContent||open==='projects'&&innerWidth<900;
@@ -810,6 +815,36 @@ $('vr').onclick=$('vrIn').onclick=()=>xr?xr.end():startVR();
 
 // ---- AR ----
 let aimYaw=0, camYaw=0;
+// The small model stands on a table or on the floor. The phone often sees the floor long before it recognizes a plain table.
+const TABLE=.75; let surface=store.get('surface','table'), lowest=null, level=null, usual=false, stuck=false, sought=0, told='', raise=0, fix=null, sensing=false;
+const pinApp=async at=>{await native('arAnchor',at.join());return {anchorSpace:'held',delete(){native('arAnchor','')}}};
+// Holds a point of the room, so the phone can correct it while it learns the room. Needs the current camera picture.
+const pin=(f,at)=>APP?pinApp(at):f.createAnchor?f.createAnchor(new XRRigidTransform({x:at[0],y:at[1],z:at[2]}),space):null;
+// Where the middle of the screen meets a level this high.
+function sightOn(pose,y){
+  const v=pose.views[0],P=v.projectionMatrix,M=v.transform.matrix||pose.transform.matrix; if(!P) return null;
+  const d=[P[8]/P[0],P[9]/P[5],-1],ray=[0,1,2].map(i=>M[i]*d[0]+M[4+i]*d[1]+M[8+i]*d[2]),t=ray[1]>-.05?0:(y-M[13])/ray[1];
+  return t>0&&t*Math.hypot(...ray)<6?{x:M[12]+ray[0]*t,y,z:M[14]+ray[2]*t}:null;
+}
+// The place for the small model in the middle of the screen, and what to tell when there is none.
+function findPlace(f,pose){
+  const eye=pose.transform.position, all=[];
+  for(const h of f.getHitTestResults(hits)){const p=h.getPose(space); if(p&&p.transform.matrix[5]>.8){const o=p.transform.position;all.push({hit:h,rough:!!h.rough,x:o.x,y:o.y,z:o.z})}}
+  if(APP){if(f.lowest!=null)lowest=f.lowest} else for(const a of all)lowest=lowest===null?a.y:Math.min(lowest,a.y);
+  if(surface==='floor'){
+    const a=all.filter(a=>!a.rough).sort((a,b)=>a.y-b.y)[0];
+    return a&&(lowest===null||a.y<lowest+.3||eye.y-a.y>1)?{found:a,say:'Tap to place the model here'}:{found:null,say:'Point the phone at the floor'};
+  }
+  const tall=a=>{const under=eye.y-a.y;return under>.05&&(under<.95||under<1.2&&lowest!==null&&a.y>lowest+.3)}, sure=all.find(a=>!a.rough&&tall(a)), rough=all.find(a=>a.rough&&tall(a));
+  if(sure){level=null;return {found:sure,say:'Tap to place the model here'}}
+  // One depth picture is a few centimetres off, so the height settles over several.
+  if(rough){if(level&&Math.abs(rough.y-level.y)<.05){level.y+=(rough.y-level.y)*Math.max(.1,1/(level.n+1));level.n++}else level={y:rough.y,n:1}} else level=null;
+  if(level&&level.n>=10) return {found:{...(sightOn(pose,level.y)||{x:rough.x,z:rough.z}),y:level.y,hit:null},say:'Tap to place the model here'};
+  if(usual&&lowest!==null){const a=sightOn(pose,lowest+TABLE); return {found:a&&{...a,hit:null},say:a?'Tap to place the model here, 75 cm above the floor':'Point the phone at the table'}}
+  return {found:null,say:stuck?'The table is hard to see. Lay a printed page on it and point there.':all.some(a=>!a.rough)?'That is the floor. Point at the table.':'Move your phone slowly over the table'};
+}
+function standOn(where){surface=where;store.set('surface',where);startPlacing()}
+function lift1(d){raise+=d;if(!anchor)spot.y+=d}
 async function checkAR(){
   arState='no'; let why='AR needs Chrome on an Android phone that supports Google Play Services for AR.';
   if(APP) why='This phone does not support AR.';
@@ -827,9 +862,9 @@ async function stand(){
   try{if(!ready()){say('Preparing the walk…');await prepare();say('')}}catch(e){say(e.message);return false}
   if(standAtStart()) return true; say('There is no clear floor near the starting point. Send the model again with a new one.'); return false;
 }
-function startPlacing(){if(anchor){anchor.delete();anchor=null} placing=true;aim=null;aimYaw=0;open='';refresh();say('Move your phone slowly over the table')}
+function startPlacing(){if(anchor){anchor.delete();anchor=null} placing=true;aim=level=fix=null;aimYaw=raise=sought=0;usual=stuck=false;told='';open='';refresh();say(surface==='table'?'Move your phone slowly over the table':'Point the phone at the floor')}
 async function setDown(){
-  spot={...aim.at}; placing=false; const hit=aim.hit; refresh(); say(''); const mine=spot;
+  spot={...aim.at}; placing=false; const hit=aim.hit; if(!hit) fix=[spot.x,spot.y,spot.z]; refresh(); say(''); const mine=spot;
   // An anchor lets the phone correct the position as it learns the room.
   if(hit&&hit.createAnchor) try{const a=await hit.createAnchor(); if(placing||mine!==spot||!xr) a.delete(); else anchor=a}catch{}
 }
@@ -843,18 +878,20 @@ async function startAR(big){
   }catch(e){ console.error(e); say('AR could not start on this phone.'); s.end(); return }
   xr=s; document.body.classList.add('ar'); s.addEventListener('end',endAR); lastXR=0; if(big){aim=null;refresh();say('Point the phone at the floor')} else startPlacing(); s.requestAnimationFrame(frame);
 }
-function endAR(){if(match)endMatch();see=1;me.pitch=0;life={set:false};for(const k of 'LR')release(k);xr=null;hits=null;anchor=null;aim=null;placing=true;document.body.classList.remove('ar');say('');if(straight&&inside)leaveWalk();straight=false;refresh();dirty=true;requestAnimationFrame(drawDesk)}
+function endAR(){if(match)endMatch();lowest=fix=null;see=1;me.pitch=0;life={set:false};for(const k of 'LR')release(k);xr=null;hits=null;anchor=null;aim=null;placing=true;document.body.classList.remove('ar');say('');if(straight&&inside)leaveWalk();straight=false;refresh();dirty=true;requestAnimationFrame(drawDesk)}
 function frame(time,f){
   const s=f.session; if(xr!==s) return; s.requestAnimationFrame(frame);
   const layer=s.renderState.baseLayer; gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer); gl.clearColor(0,0,0,0); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   const pose=f.getViewerPose(space); if(!pose||!model) return;
   if(inside){lifeSize(f,pose,layer,Math.min(.05,(time-(lastXR||time))/1000)); lastXR=time; return}
   if(placing&&hits){
-    const m=pose.transform.matrix; camYaw=Math.atan2(m[8],m[10]); let found=null;
-    for(const h of f.getHitTestResults(hits)){const p=h.getPose(space); if(p&&p.transform.matrix[5]>.8){found={hit:h,at:{x:p.transform.position.x,y:p.transform.position.y,z:p.transform.position.z,yaw:camYaw+aimYaw}};break}}
-    if(!!found!==!!aim) say(found?'Tap to place the model here':'Move your phone slowly over the table'); aim=found;
+    const m=pose.transform.matrix; camYaw=Math.atan2(m[8],m[10]); const {found:a,say:text}=findPlace(f,pose);
+    aim=a?{hit:a.hit,at:{x:a.x,y:a.y,z:a.z,yaw:camYaw+aimYaw}}:null; if(a||!sought) sought=time; if(a&&stuck){stuck=false;refresh()}
+    if(!stuck&&surface==='table'&&time-sought>6000){stuck=true;refresh()}
+    if(text!==told){told=text;say(text)}
   }
-  if(anchor){const p=f.getPose(anchor.anchorSpace,space); if(p){const o=p.transform.position;spot.x=o.x;spot.y=o.y;spot.z=o.z}}
+  if(fix&&!placing){const mine=spot,made=pin(f,fix);fix=null;if(made)made.then(a=>{if(placing||mine!==spot||!xr)a.delete();else anchor=a}).catch(()=>{})}
+  if(anchor){const p=f.getPose(anchor.anchorSpace,space); if(p){const o=p.transform.position;spot.x=o.x;spot.y=o.y+raise;spot.z=o.z}}
   const at=placing?aim&&aim.at:spot; if(!at) return; const place=placeAt(at,1/ratio);
   for(const v of pose.views){const r=layer.getViewport(v); gl.viewport(r.x,r.y,r.width,r.height); paint(v.projectionMatrix,v.transform.inverse.matrix,place,{shadow:!placing,outline:placing})}
 }
@@ -1112,7 +1149,7 @@ function finishMatch(){
 // The model stays where the corners put it. The phone corrects that place while it learns the room.
 function locked(f,eye,cam){
   life.eye={x:eye.x,z:eye.z};
-  if(life.middle){const mine=life, at=life.middle; life.middle=null; const made=APP?native('arAnchor',at.join()).then(()=>({anchorSpace:'held',delete(){native('arAnchor','')}})):f.createAnchor?f.createAnchor(new XRRigidTransform({x:at[0],y:at[1],z:at[2]}),space):null; if(made)made.then(a=>{if(life!==mine||!xr)a.delete();else anchor=a}).catch(()=>{})}
+  if(life.middle){const mine=life, at=life.middle; life.middle=null; const made=pin(f,at); if(made)made.then(a=>{if(life!==mine||!xr)a.delete();else anchor=a}).catch(()=>{})}
   const p=anchor&&f.getPose(anchor.anchorSpace,space);
   if(p){const o=p.transform.position,M=p.transform.matrix,yaw=Math.atan2(M[8],M[10]); if(!life.first)life.first={x:o.x,y:o.y,z:o.z,yaw,to:{x:life.x,z:life.z,yaw:life.yaw,floor:life.floor}};
     const k=life.first,d=flatTurn(yaw-k.yaw,k.to.x-k.x,k.to.z-k.z); life.yaw=k.to.yaw+yaw-k.yaw;life.x=o.x+d[0];life.z=o.z+d[1];life.floor=k.to.floor+o.y-k.y}
@@ -1124,10 +1161,14 @@ $('fitGo').onclick=startMatch;
 $('tuneGo').onclick=()=>{ if(life.tune){$('tuned').click();return} life.tune={see,log:[]}; see=.5; say(''); refresh() };
 $('tuned').onclick=()=>{ if(life.tune) see=life.tune.see; life.tune=null; refresh() };
 $('untune').onclick=()=>{ for(const w of life.tune.log.splice(0).reverse()){const [a,b]=w.way.split(',');if(a==='turn')nudge('turn,'+-b);else{life.x-=w.dx;life.z-=w.dz;life.first=null}} };
-for(const b of document.querySelectorAll('#tune [data-m]')){
-  let timer=0; const step=()=>{if(!life.tune)return stop(); const x=life.x,z=life.z; nudge(b.dataset.m); life.tune.log.push({way:b.dataset.m,dx:life.x-x,dz:life.z-z})}, stop=()=>{clearTimeout(timer);clearInterval(timer);timer=0};
+$('onTable').onclick=()=>standOn('table'); $('onFloor').onclick=()=>standOn('floor'); $('usual').onclick=()=>{usual=true;refresh()};
+// One step for a tap, more while the button is held.
+function repeat(b,go){
+  let timer=0; const stop=()=>{clearTimeout(timer);clearInterval(timer);timer=0}, step=()=>{if(go()===false)stop()};
   b.onpointerdown=e=>{e.preventDefault();stop();step();timer=setTimeout(()=>{timer=setInterval(step,90)},420)}; b.onpointerup=b.onpointercancel=b.onpointerleave=stop; b.onclick=e=>{if(!e.detail)step()}; b.oncontextmenu=e=>e.preventDefault();
 }
+for(const b of document.querySelectorAll('#tune [data-m]')) repeat(b,()=>{if(!life.tune)return false; const x=life.x,z=life.z; nudge(b.dataset.m); life.tune.log.push({way:b.dataset.m,dx:life.x-x,dz:life.z-z})});
+repeat($('lower'),()=>!placing&&!!xr&&(lift1(-.01),true)); repeat($('higher'),()=>!placing&&!!xr&&(lift1(.01),true));
 $('see').onclick=()=>{see=see<1?1:.5;refresh()};
 $('matchNo').onclick=()=>{if(match.step==='check'){match.marks=[];match.step='room';showMatch()}else endMatch()};
 $('matchFloor').onclick=()=>{const m=match,i=m.levels.findIndex(l=>Math.abs(l-m.level)<.5); m.level=m.levels[(i+1)%m.levels.length]; m.points=[]; m.note=''; fitPlan(); showMatch()};
