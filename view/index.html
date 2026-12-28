@@ -34,7 +34,9 @@ header span{color:var(--mint);white-space:nowrap;font-variant-numeric:tabular-nu
 .sheet h2{margin:0 0 8px;font-size:16px;font-weight:600;color:var(--mint)}
 .sheet p{margin:0;color:var(--soft)}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
-.grid button{border:1px solid var(--line)}
+.grid button{border:1px solid var(--line);padding:0 4px}
+.sheet .typed{font-size:28px;color:var(--text);text-align:center;margin:0 0 12px;font-variant-numeric:tabular-nums}
+.grid .set{background:var(--mint);color:var(--ink);font-weight:650}.grid .set:disabled{background:#4a5a59;color:#dfe8e6}
 .grid button[aria-pressed=true]{background:var(--mint);color:var(--ink);border-color:var(--mint);font-weight:650}
 .row{display:flex;width:100%;justify-content:space-between;align-items:center;gap:16px;padding:0 4px;border-radius:0;border-top:1px solid var(--line);text-align:left}
 .row:first-of-type{border-top:0}
@@ -83,6 +85,7 @@ body.walk #shot{bottom:calc(min(236px,100vh - 124px) + env(safe-area-inset-botto
 @media(max-height:520px){body.walk #sheet{right:calc(170px + env(safe-area-inset-right));max-height:calc(100vh - 84px)}}
 #fit,#rest{position:absolute;left:10px;top:calc(68px + env(safe-area-inset-top));display:flex;gap:8px}
 #fit button,#rest button{pointer-events:auto;background:var(--panel);border-radius:12px;white-space:nowrap}
+#rest{flex-wrap:wrap;right:10px}
 #rest button{touch-action:manipulation;user-select:none;-webkit-user-select:none}
 #fit button[aria-pressed=true],#rest button[aria-pressed=true]{background:var(--mint);color:var(--ink);font-weight:650}
 #match{position:absolute;inset:0;pointer-events:auto;touch-action:none;z-index:3}
@@ -198,7 +201,7 @@ body.home:has(#home.busy) #say,body.home:has(#home.boot) #say:not(.bad){display:
       <button data-open="scale" aria-expanded="false">Scale</button>
       <button data-open="section" aria-expanded="false">Section</button>
       <button data-open="layers" aria-expanded="false">Layers</button>
-      <button id="move" hidden>Move</button>
+      <button id="move" hidden aria-label="Place the model again">Place</button>
       <button id="enter" disabled>Walk</button>
       <button id="go" disabled>AR</button>
       <button id="vr" hidden>VR</button>
@@ -229,7 +232,7 @@ body.home:has(#home.busy) #say,body.home:has(#home.boot) #say:not(.bad){display:
     <div id="stickL" class="stick" role="img" aria-label="Thumbstick to walk"><i></i></div><div id="stickR" class="stick" role="img" aria-label="Thumbstick to look around"><i></i></div>
   </section>
   <div id="fit" hidden><button id="fitGo">Match 2 corners</button><button id="see" aria-pressed="false">See-through</button><button id="tuneGo" hidden>Adjust</button></div>
-  <div id="rest" hidden><button id="onTable">Table</button><button id="onFloor">Floor</button><button id="usual" hidden>Use 75 cm</button><button id="lower" aria-label="Lower the model 1 cm">Lower</button><button id="higher" aria-label="Raise the model 1 cm">Higher</button></div>
+  <div id="rest" hidden><button id="onTable">Table</button><button id="onFloor">Floor</button><button id="use45" hidden>45 cm</button><button id="use75" hidden>75 cm</button><button id="slide" aria-pressed="false">Move</button><button id="lower" aria-label="Lower the model 1 cm">Lower</button><button id="higher" aria-label="Raise the model 1 cm">Higher</button></div>
   <section id="tune" aria-label="Adjust the place of the model" hidden><p>One tap moves the model 1 cm. Hold to go on.</p><div>
     <button data-m="turn,1" aria-label="Turn left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v5h5M5.500 10a7 7 0 1 1-.3 5.500"/></svg></button><button data-m="0,1" aria-label="Move away from me"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20V4M5 11l7-7 7 7"/></svg></button><button data-m="turn,-1" aria-label="Turn right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 5v5h-5M18.500 10a7 7 0 1 0 .3 5.500"/></svg></button><button id="tuned">Done</button>
     <button data-m="-1,0" aria-label="Move left"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4M11 5l-7 7 7 7"/></svg></button><button data-m="0,-1" aria-label="Move towards me"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v16M5 13l7 7 7-7"/></svg></button><button data-m="1,0" aria-label="Move right"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button><button id="untune">Undo</button>
@@ -249,7 +252,7 @@ const gl=canvas.getContext('webgl2',{antialias:true,alpha:true,premultipliedAlph
 const SCALES=[200,150,100,50,25,20,1]; // 1 is life size: in AR you stand inside.
 const store={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch{return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch{}}};
 let scene=null, model=null, projects=[], current='', open='', dirty=true;
-let ratio=store.get('ratio',50); if(!SCALES.includes(ratio)) ratio=50;
+let ratio=store.get('ratio',50); if(!Number.isInteger(ratio)||ratio<1||ratio>2000) ratio=50; let typing=null; // Your own scale, while you type it.
 let cut=Infinity, hidden=new Set();
 let orbit={yaw:.6,pitch:.8,dist:20,x:0,y:0,z:0};
 let xr=null, space=null, hits=null, anchor=null, placing=true, aim=null, spot={x:0,y:0,z:0,yaw:0};
@@ -376,7 +379,10 @@ function setup(){
   flat=shape([0,0,0,1,0,0,1,0,1,0,0,1],[0,0,1,0,1,1,0,1],[0,1,2,0,2,3]);
 }
 const EDGE=.6, THICK=.5; // The board under the model, in full-size metres.
-function bounds(){const l=scene.low,h=scene.high;return {cx:(l[0]+h[0])/2,cz:(l[2]+h[2])/2,w:h[0]-l[0]+EDGE*2,d:h[2]-l[2]+EDGE*2,base:l[1]-THICK-.02}}
+// The size of the project. Layers that were closed in SketchUp do not count, unless "all" is asked for and one is open.
+const isShut=(s,n)=>(s.closed||[]).includes(n), shutSets=s=>new Set((s.layers||[]).map((names,i)=>names.some(n=>isShut(s,n))?i:-1));
+const sizeOf=(s,all)=>s.box&&!(all&&s.closed.some(n=>!hidden.has(n)))?{l:s.box.slice(0,3),h:s.box.slice(3)}:{l:s.low,h:s.high};
+function bounds(){const {l,h}=sizeOf(scene);return {cx:(l[0]+h[0])/2,cz:(l[2]+h[2])/2,w:h[0]-l[0]+EDGE*2,d:h[2]-l[2]+EDGE*2,base:l[1]-THICK-.02}}
 
 // The model is cut into blocks of a few metres, so only what is in view gets drawn.
 const multi=gl&&gl.getExtension('WEBGL_multi_draw'), BLOCK=2.5;
@@ -488,7 +494,7 @@ function drawScene(w,h){
   const o=orbit, t=[o.x,o.y,o.z], e=[t[0]+o.dist*Math.cos(o.pitch)*Math.sin(o.yaw),t[1]+o.dist*Math.sin(o.pitch),t[2]+o.dist*Math.cos(o.pitch)*Math.cos(o.yaw)];
   paint(perspective(.7,w/h,o.dist*.02,o.dist*12),lookAt(e,t),new Float32Array([1,0,0,0,0,1,0,0,0,0,1,0,0,0,0,1]),{});
 }
-function frameModel(){const l=scene.low,h=scene.high,r=Math.hypot(h[0]-l[0],h[2]-l[2],(h[1]-l[1])*.6)/2;
+function frameModel(){const {l,h}=sizeOf(scene),r=Math.hypot(h[0]-l[0],h[2]-l[2],(h[1]-l[1])*.6)/2;
   const wide=Math.min(1,innerWidth/innerHeight); orbit={yaw:.6,pitch:.8,dist:r*1.25/Math.sin(.35)/Math.max(.45,wide),x:(l[0]+h[0])/2,y:l[1]+(h[1]-l[1])*.2,z:(l[2]+h[2])/2}; dirty=true}
 
 // ---- walls filled in black where the section cuts them ----
@@ -571,14 +577,22 @@ async function load(id){
     const s=b.scene; if(about&&!CLIENT&&!xr&&!pictured(about)) try{await snap(about,b)}catch{}
     if(model) scrap({model});
     const again=current===id; if(about) store.set('used',{...store.get('used',{}),[about.key||id]:Date.now()}); projects.sort(byUse); scene=s; current=id; hidden=new Set(again?hidden:store.get('hidden:'+s.name,[]));
+    // What was opened or closed in SketchUp since last time is followed. For the rest, the choices made here stay.
+    const shut=s.closed||[], was=store.get('closed:'+s.name,[]), changed=[...shut.filter(n=>!was.includes(n)).map(n=>hidden.add(n)),...was.filter(n=>!shut.includes(n)).map(n=>hidden.delete(n))].length;
+    if(changed){store.set('closed:'+s.name,shut);store.set('hidden:'+s.name,[...hidden])}
     model=b.model; applyLayers();
-    if(s.high[1]>2.2) cut=2; else cut=Infinity;
+    if(sizeOf(s).h[1]>2.2) cut=2; else cut=Infinity;
     $('name').textContent=tidy(s.name); document.title=s.name+' · AkSketchVr'; home=false; busy=null; frameModel(); if(xr) startPlacing(); else {say(noAR);noAR=''} refresh(); if(vrReady) prepare().then(refresh,e=>say(e.message));
   }catch(e){busy=null;say(e.message);refresh()}
 }
 const makeRow=(left,right,off,act)=>{const b=document.createElement('button');b.className='row'+(off?' off':'');for(const t of [left,right]){const s=document.createElement('span');s.textContent=t;b.append(s)}b.onclick=act;return b};
 function tagNames(){const used=new Set(scene.draws.map(d=>d.layer)),names=new Set();for(const i of used)for(const n of scene.layers[i]||[])names.add(n);return [...names].sort((a,b)=>a.localeCompare(b))}
 function applyLayers(){model.off=new Set((scene.layers||[]).map((names,i)=>names.some(n=>hidden.has(n))?i:-1).filter(i=>i>=0));dirty=true}
+function switchLayer(n){
+  hidden.has(n)?hidden.delete(n):hidden.add(n); store.set('hidden:'+scene.name,[...hidden]); applyLayers();
+  // The floor under you may have been on that layer.
+  if(inside&&!xr&&ready()&&ground(me.x,me.z,me.floor)===null) spotNear(me.x,me.z,me.floor,roomy)||standAtStart();
+}
 
 // ---- photos ----
 // The model as it is on the screen, without the buttons, saved on this device. In AR the app adds the camera picture.
@@ -619,25 +633,33 @@ function refresh(){
   document.body.classList.toggle('matching',!!match); document.body.classList.toggle('walk',inside); $('walk').hidden=!inside; $('inside').textContent=xr?'Exit AR':'AR'; $('inside').disabled=!xr&&arState!=='ready'; $('tilt').hidden=!!xr||!touch; $('tilt').setAttribute('aria-pressed',!!tilt); $('tags').setAttribute('aria-expanded',open==='layers'); $('bump').setAttribute('aria-expanded',open==='collision'); if(open==='view'&&(xr||!inside)) open=''; $('wide').hidden=!!xr; $('wide').setAttribute('aria-expanded',open==='view'); $('size').hidden=!xr||!!vr; $('size').setAttribute('aria-expanded',open==='scale');
   $('stickL').hidden=$('stickR').hidden=!touch||!!xr&&(!life.set||!!life.lock);
   $('fit').hidden=!(xr&&inside)||!!vr||!!open||!!match; $('fitGo').textContent=life.lock?'Match again':'Match 2 corners'; $('tuneGo').hidden=!life.lock; $('tuneGo').setAttribute('aria-pressed',!!life.tune); $('tune').hidden=!life.tune||!!open; $('see').hidden=!life.set; $('see').setAttribute('aria-pressed',see<1);
-  const small=!!xr&&!vr&&!inside, seek=small&&placing; $('rest').hidden=!small||!!open||!seek&&surface!=='table'; $('onTable').hidden=$('onFloor').hidden=!seek; $('lower').hidden=$('higher').hidden=seek; $('usual').hidden=!(seek&&surface==='table'&&stuck&&lowest!==null&&!usual);
+  const small=!!xr&&!vr&&!inside, seek=small&&placing; $('rest').hidden=!small||!!open; $('onTable').hidden=$('onFloor').hidden=!seek; $('slide').hidden=$('lower').hidden=$('higher').hidden=seek; $('slide').setAttribute('aria-pressed',sliding);
+  for(const [id,h] of [['use45',.45],['use75',.75]]){$(id).hidden=!(seek&&surface==='table'&&stuck&&lowest!==null);$(id).setAttribute('aria-pressed',usual===h)}
   $('onTable').setAttribute('aria-pressed',surface==='table'); $('onFloor').setAttribute('aria-pressed',surface==='floor'); if(APP&&sensing!==(seek&&surface==='table')){sensing=!sensing;native('arDepth',sensing?'1':'').catch(()=>{})}
   $('shot').hidden=home||!model||!!open||!!match||!!life.tune||!!vr||!!xr&&!APP||!$('live').hidden; $('shot').disabled=shooting;
   for(const b of document.querySelectorAll('[data-open]')){b.setAttribute('aria-expanded',open===b.dataset.open);b.disabled=!model}
   $('title').setAttribute('aria-expanded',open==='projects'); $('eye').hidden=!!xr||!!CLIENT; $('phone').hidden=!!xr||!$('link').textContent||open==='projects'&&innerWidth<900;
-  const sheet=$('sheet'); sheet.hidden=!open||home; if(!open||home) return; const at=sheet.scrollTop; sheet.replaceChildren();
+  if(open!=='scale') typing=null; const sheet=$('sheet'); sheet.hidden=!open||home; if(!open||home) return; const at=sheet.scrollTop; sheet.replaceChildren();
   const add=(tag,text,cls)=>{const e=document.createElement(tag);if(text)e.textContent=text;if(cls)e.className=cls;sheet.append(e);return e};
   const row=(...a)=>{const b=makeRow(...a);sheet.append(b);return b};
   if(open==='projects'){
     add('h2','Choose a project');
     if(!projects.length) add('p','No projects yet. In SketchUp choose Extensions → AkSketchVr → Send to app.');
     for(const p of projects) row(p.name,p===projects[0]&&usedAt(p)||p.id===current?'Continue':when(p),false,()=>enter(p.id));
+  }else if(open==='scale'&&typing!==null){
+    // The page has its own keys, because the phone's keyboard would cover the model in AR.
+    add('h2','Your own scale'); add('p',`1 : ${typing||'…'}`,'typed'); const g=add('div','','grid'), key=(t,go,off)=>{const b=document.createElement('button');b.textContent=t;b.disabled=!!off;b.onclick=go;g.append(b);return b};
+    for(const n of [1,2,3,4,5,6,7,8,9]) key(n,()=>{if(typing.length<4){typing+=n;refresh()}});
+    key('Delete',()=>{typing=typing.slice(0,-1);refresh()}); key(0,()=>{if(typing&&typing.length<4){typing+=0;refresh()}}); const n=+typing; key('Set',()=>{typing=null;setScale(n)},!n||n>2000).className='set';
+    if(n>2000) add('p','The smallest is 1:2000.');
   }else if(open==='scale'){
-    add('h2','Scale'); const g=add('div','','grid');
-    for(const n of SCALES){const b=document.createElement('button');b.textContent=`1:${n}`;b.setAttribute('aria-pressed',n===(xr&&inside?1:ratio));b.onclick=()=>setScale(n);g.append(b)}
+    add('h2','Scale'); const g=add('div','','grid'), now=xr&&inside?1:ratio, mine=!SCALES.includes(now);
+    for(const n of SCALES){const b=document.createElement('button');b.textContent=`1:${n}`;b.setAttribute('aria-pressed',n===now);b.onclick=()=>setScale(n);g.append(b)}
+    const o=document.createElement('button'); o.textContent=mine?`Own 1:${now}`:'Own scale'; o.setAttribute('aria-pressed',mine); o.onclick=()=>{typing='';refresh()}; g.append(o);
     const b=bounds(); const p=add('p',ratio===1||xr&&inside?'Life size. In AR you stand inside the project.':`On the table: ${Math.round(b.w/ratio*100)} × ${Math.round(b.d/ratio*100)} cm`); p.style.marginTop='10px';
   }else if(open==='section'){
     add('h2','Section'); const l=add('label'), a=document.createElement('span'), v=document.createElement('span'); a.textContent='Cut height'; l.append(a,v); l.htmlFor='cut';
-    const r=add('input'); r.type='range'; r.id='cut'; r.min=scene.low[1]+.1; r.max=scene.high[1]+.05; r.step=.05; r.value=Math.min(cut,+r.max);
+    const r=add('input'); r.type='range'; r.id='cut'; const size=sizeOf(scene,true); r.min=size.l[1]+.1; r.max=size.h[1]+.05; r.step=.05; r.value=Math.min(cut,+r.max);
     const show=()=>{v.textContent=cut===Infinity?'Off':cut.toFixed(2)+' m'}; show(); if(!model.walls.length&&!CLIENT) add('p','For black walls, give the walls the tag WALLS in SketchUp and send the project again.');
     r.oninput=()=>{cut=+r.value>=+r.max-.051?Infinity:+r.value;show();dirty=true};
   }else if(open==='view'){
@@ -653,7 +675,7 @@ function refresh(){
   }else if(open==='layers'){
     add('h2','Layers'); const names=tagNames();
     if(!names.length) add('p',CLIENT?'This project has no layers.':'This export has no SketchUp tags. Restart SketchUp and use Send to app again to get them.');
-    for(const n of names) row(n,hidden.has(n)?'Hidden':'Shown',hidden.has(n),()=>{hidden.has(n)?hidden.delete(n):hidden.add(n);store.set('hidden:'+scene.name,[...hidden]);applyLayers();refresh()}).setAttribute('aria-pressed',!hidden.has(n));
+    for(const n of names) row(n,hidden.has(n)?'Hidden':'Shown',hidden.has(n),()=>{switchLayer(n);refresh()}).setAttribute('aria-pressed',!hidden.has(n));
     if(typed(scene)){add('h2','Look').style.marginTop='18px'; row('Realistic materials',rich?'On':'Off',!rich,()=>{setRich(!rich);refresh()}).setAttribute('aria-pressed',rich)}
   }
   sheet.scrollTop=at;
@@ -796,7 +818,12 @@ stage.onpointerdown=e=>{try{stage.setPointerCapture(e.pointerId)}catch{} fingers
 stage.onpointermove=e=>{
   const f=fingers.get(e.pointerId); if(!f) return; const dx=e.clientX-f.x, dy=e.clientY-f.y, other=[...fingers].find(([i])=>i!==e.pointerId); moved+=Math.hypot(dx,dy);
   if(inside){ if(!xr&&!other){ if(tilt) tilt.off+=dx*.005; else {me.yaw+=dx*.005; me.pitch=Math.max(-1.4,Math.min(1.4,me.pitch+dy*.005))} } }
-  else if(xr){ if(!placing&&!other) spot.yaw+=dx*.008; else if(placing) aimYaw+=dx*.008; }
+  else if(xr){
+    if(placing) aimYaw+=dx*.008; else if(!sliding){if(!other) spot.yaw+=dx*.008}
+    // Move: the point under the finger stays under it. Two fingers turn the model.
+    else if(other){const o=other[1],a=Math.atan2(e.clientY-o.y,e.clientX-o.x)-Math.atan2(f.y-o.y,f.x-o.x);spot.yaw-=Math.atan2(Math.sin(a),Math.cos(a))}
+    else if(seenFrom){const at=(x,y)=>sightOn(seenFrom,spot.y,x/innerWidth*2-1,1-y/innerHeight*2),a=at(f.x,f.y),b=at(e.clientX,e.clientY); if(a&&b)shiftBy(b.x-a.x,0,b.z-a.z)}
+  }
   else if(model){
     const pan=(px,py,k)=>{const s=orbit.dist*.7/innerHeight*k,c=Math.cos(orbit.yaw),n=Math.sin(orbit.yaw);orbit.x-=(px*c+py*n*1)*s;orbit.z-=(-px*n+py*c*1)*s};
     if(other){const o=other[1],a=Math.hypot(f.x-o.x,f.y-o.y),b=Math.hypot(e.clientX-o.x,e.clientY-o.y);if(a>10&&b>10)zoom(a/b);pan(dx,dy,.5)}
@@ -807,7 +834,7 @@ stage.onpointermove=e=>{
 };
 const lift=e=>{if(!fingers.delete(e.pointerId)) return; if(e.type==='pointerup'&&moved<10&&!fingers.size){ if(open){open='';refresh()} else if(xr&&inside){if(!life.set&&aim) stepIn()} else if(xr&&placing&&aim) setDown() }};
 stage.onpointerup=lift; stage.onpointercancel=lift; stage.oncontextmenu=e=>e.preventDefault();
-const zoom=k=>{const r=Math.hypot(scene.high[0]-scene.low[0],scene.high[2]-scene.low[2]);orbit.dist=Math.min(r*6,Math.max(r*.08,orbit.dist*k));dirty=true};
+const zoom=k=>{const {l,h}=sizeOf(scene,true),r=Math.hypot(h[0]-l[0],h[2]-l[2]);orbit.dist=Math.min(r*6,Math.max(r*.08,orbit.dist*k));dirty=true};
 stage.addEventListener('wheel',e=>{e.preventDefault();if(model&&!xr)zoom(Math.exp(e.deltaY*.001))},{passive:false});
 addEventListener('resize',()=>dirty=true);
 
@@ -816,14 +843,14 @@ $('vr').onclick=$('vrIn').onclick=()=>xr?xr.end():startVR();
 // ---- AR ----
 let aimYaw=0, camYaw=0;
 // The small model stands on a table or on the floor. The phone often sees the floor long before it recognizes a plain table.
-const TABLE=.75; let surface=store.get('surface','table'), lowest=null, level=null, usual=false, stuck=false, sought=0, told='', raise=0, fix=null, sensing=false;
+let surface=store.get('surface','table'), lowest=null, seenAt=[], usual=0, stuck=false, sought=0, told='', shift=[0,0,0], fix=null, sensing=false, sliding=false, seenFrom=null;
 const pinApp=async at=>{await native('arAnchor',at.join());return {anchorSpace:'held',delete(){native('arAnchor','')}}};
 // Holds a point of the room, so the phone can correct it while it learns the room. Needs the current camera picture.
 const pin=(f,at)=>APP?pinApp(at):f.createAnchor?f.createAnchor(new XRRigidTransform({x:at[0],y:at[1],z:at[2]}),space):null;
-// Where the middle of the screen meets a level this high.
-function sightOn(pose,y){
+// Where a point of the screen meets a level this high. The middle is 0, 0 and the edges are 1 away.
+function sightOn(pose,y,nx=0,ny=0){
   const v=pose.views[0],P=v.projectionMatrix,M=v.transform.matrix||pose.transform.matrix; if(!P) return null;
-  const d=[P[8]/P[0],P[9]/P[5],-1],ray=[0,1,2].map(i=>M[i]*d[0]+M[4+i]*d[1]+M[8+i]*d[2]),t=ray[1]>-.05?0:(y-M[13])/ray[1];
+  const d=[(P[8]+nx)/P[0],(P[9]+ny)/P[5],-1],ray=[0,1,2].map(i=>M[i]*d[0]+M[4+i]*d[1]+M[8+i]*d[2]),t=ray[1]>-.05?0:(y-M[13])/ray[1];
   return t>0&&t*Math.hypot(...ray)<6?{x:M[12]+ray[0]*t,y,z:M[14]+ray[2]*t}:null;
 }
 // The place for the small model in the middle of the screen, and what to tell when there is none.
@@ -835,16 +862,21 @@ function findPlace(f,pose){
     const a=all.filter(a=>!a.rough).sort((a,b)=>a.y-b.y)[0];
     return a&&(lowest===null||a.y<lowest+.3||eye.y-a.y>1)?{found:a,say:'Tap to place the model here'}:{found:null,say:'Point the phone at the floor'};
   }
-  const tall=a=>{const under=eye.y-a.y;return under>.05&&(under<.95||under<1.2&&lowest!==null&&a.y>lowest+.3)}, sure=all.find(a=>!a.rough&&tall(a)), rough=all.find(a=>a.rough&&tall(a));
-  if(sure){level=null;return {found:sure,say:'Tap to place the model here'}}
-  // One depth picture is a few centimetres off, so the height settles over several.
-  if(rough){if(level&&Math.abs(rough.y-level.y)<.05){level.y+=(rough.y-level.y)*Math.max(.1,1/(level.n+1));level.n++}else level={y:rough.y,n:1}} else level=null;
-  if(level&&level.n>=10) return {found:{...(sightOn(pose,level.y)||{x:rough.x,z:rough.z}),y:level.y,hit:null},say:'Tap to place the model here'};
-  if(usual&&lowest!==null){const a=sightOn(pose,lowest+TABLE); return {found:a&&{...a,hit:null},say:a?'Tap to place the model here, 75 cm above the floor':'Point the phone at the table'}}
-  return {found:null,say:stuck?'The table is hard to see. Lay a printed page on it and point there.':all.some(a=>!a.rough)?'That is the floor. Point at the table.':'Move your phone slowly over the table'};
+  // When you sit, the floor is as near to the phone as a table. So a table counts once the phone also knows something lower.
+  const tall=a=>{const under=eye.y-a.y;return under>.05&&(under<.6||under<1.35&&lowest!==null&&a.y>lowest+.25)}, sure=all.find(a=>!a.rough&&tall(a)), rough=all.find(a=>a.rough&&tall(a));
+  // One depth picture is a few centimetres off and some fail, so the height comes from the last ones that agree.
+  seenAt.push(rough?rough.y:null); if(seenAt.length>24)seenAt.shift();
+  if(sure) return {found:sure,say:'Tap to place the model here'};
+  const ys=seenAt.filter(y=>y!==null).sort((a,b)=>a-b), middle=ys[ys.length>>1], near=ys.filter(y=>Math.abs(y-middle)<.04);
+  if(near.length>=8&&near.length>ys.length*.6){const y=near.reduce((s,a)=>s+a,0)/near.length, a=sightOn(pose,y)||rough; if(a) return {found:{x:a.x,z:a.z,y,hit:null},say:'Tap to place the model here'}}
+  if(usual&&lowest!==null){const a=sightOn(pose,lowest+usual); return {found:a&&{...a,hit:null},say:a?`Tap to place the model here, ${usual*100} cm above the floor`:'Point the phone at the table'}}
+  const flat=all.find(a=>!a.rough), maybe=flat&&eye.y-flat.y<1.2;
+  if(stuck&&maybe&&flat.y<eye.y-.05) return {found:flat,say:'Is this the table? Then tap. If it is the floor, use 45 or 75 cm.'};
+  return {found:null,say:stuck?'The table is hard to see. Use 45 or 75 cm, or lay a printed page on it.':maybe?'Point at the floor for a moment, then at the table':flat?'That is the floor. Point at the table.':'Move your phone slowly over the table'};
 }
 function standOn(where){surface=where;store.set('surface',where);startPlacing()}
-function lift1(d){raise+=d;if(!anchor)spot.y+=d}
+// Your own changes to the place come on top of what the anchor says.
+function shiftBy(...d){shift=shift.map((n,i)=>n+d[i]);if(!anchor){spot.x+=d[0];spot.y+=d[1];spot.z+=d[2]}}
 async function checkAR(){
   arState='no'; let why='AR needs Chrome on an Android phone that supports Google Play Services for AR.';
   if(APP) why='This phone does not support AR.';
@@ -862,7 +894,7 @@ async function stand(){
   try{if(!ready()){say('Preparing the walk…');await prepare();say('')}}catch(e){say(e.message);return false}
   if(standAtStart()) return true; say('There is no clear floor near the starting point. Send the model again with a new one.'); return false;
 }
-function startPlacing(){if(anchor){anchor.delete();anchor=null} placing=true;aim=level=fix=null;aimYaw=raise=sought=0;usual=stuck=false;told='';open='';refresh();say(surface==='table'?'Move your phone slowly over the table':'Point the phone at the floor')}
+function startPlacing(){if(anchor){anchor.delete();anchor=null} placing=true;aim=fix=null;seenAt=[];shift=[0,0,0];aimYaw=sought=usual=0;stuck=sliding=false;told='';open='';refresh();say(surface==='table'?'Move your phone slowly over the table':'Point the phone at the floor')}
 async function setDown(){
   spot={...aim.at}; placing=false; const hit=aim.hit; if(!hit) fix=[spot.x,spot.y,spot.z]; refresh(); say(''); const mine=spot;
   // An anchor lets the phone correct the position as it learns the room.
@@ -886,12 +918,13 @@ function frame(time,f){
   if(inside){lifeSize(f,pose,layer,Math.min(.05,(time-(lastXR||time))/1000)); lastXR=time; return}
   if(placing&&hits){
     const m=pose.transform.matrix; camYaw=Math.atan2(m[8],m[10]); const {found:a,say:text}=findPlace(f,pose);
-    aim=a?{hit:a.hit,at:{x:a.x,y:a.y,z:a.z,yaw:camYaw+aimYaw}}:null; if(a||!sought) sought=time; if(a&&stuck){stuck=false;refresh()}
+    aim=a?{hit:a.hit,at:{x:a.x,y:a.y,z:a.z,yaw:camYaw+aimYaw}}:null; if(a||!sought) sought=time;
     if(!stuck&&surface==='table'&&time-sought>6000){stuck=true;refresh()}
     if(text!==told){told=text;say(text)}
   }
   if(fix&&!placing){const mine=spot,made=pin(f,fix);fix=null;if(made)made.then(a=>{if(placing||mine!==spot||!xr)a.delete();else anchor=a}).catch(()=>{})}
-  if(anchor){const p=f.getPose(anchor.anchorSpace,space); if(p){const o=p.transform.position;spot.x=o.x;spot.y=o.y+raise;spot.z=o.z}}
+  if(anchor){const p=f.getPose(anchor.anchorSpace,space); if(p){const o=p.transform.position;spot.x=o.x+shift[0];spot.y=o.y+shift[1];spot.z=o.z+shift[2]}}
+  seenFrom={transform:{matrix:pose.transform.matrix.slice()},views:[{projectionMatrix:pose.views[0].projectionMatrix,transform:{matrix:(pose.views[0].transform.matrix||pose.transform.matrix).slice()}}]};
   const at=placing?aim&&aim.at:spot; if(!at) return; const place=placeAt(at,1/ratio);
   for(const v of pose.views){const r=layer.getViewport(v); gl.viewport(r.x,r.y,r.width,r.height); paint(v.projectionMatrix,v.transform.inverse.matrix,place,{shadow:!placing,outline:placing})}
 }
@@ -904,15 +937,15 @@ const sticks={L:{x:0,y:0},R:{x:0,y:0}}, keys=new Set();
 
 // Walls, floors and furniture in a grid seen from above, so only nearby faces are checked.
 function buildSolid(id,buffer){
-  const raw=new Uint16Array(buffer), n=scene.solids, at=new Float32Array(n*9), role=new Uint8Array(n), layer=new Uint16Array(n), l=scene.low, h=scene.high, k=scene.unit; let floors=false;
-  for(let i=0;i<n;i++){for(let j=0;j<9;j++)at[i*9+j]=l[j%3]+raw[i*11+j]*k; role[i]=raw[i*11+9]; layer[i]=raw[i*11+10]; if(role[i]===32)floors=true}
+  const raw=new Uint16Array(buffer), n=scene.solids, at=new Float32Array(n*9), role=new Uint8Array(n), layer=new Uint16Array(n), l=scene.low, h=scene.high, k=scene.unit, shut=shutSets(scene); let floors=false;
+  for(let i=0;i<n;i++){for(let j=0;j<9;j++)at[i*9+j]=l[j%3]+raw[i*11+j]*k; role[i]=raw[i*11+9]; layer[i]=raw[i*11+10]; if(role[i]===32&&!shut.has(layer[i]))floors=true}
   const size=Math.max(.2,Math.max(h[0]-l[0],h[2]-l[2])/500), nx=Math.ceil((h[0]-l[0])/size)+1, nz=Math.ceil((h[2]-l[2])/size)+1, start=new Uint32Array(nx*nz+1);
   const span=(i,f)=>{const o=i*9,x0=Math.floor((Math.min(at[o],at[o+3],at[o+6])-l[0])/size),x1=Math.floor((Math.max(at[o],at[o+3],at[o+6])-l[0])/size),z0=Math.floor((Math.min(at[o+2],at[o+5],at[o+8])-l[2])/size),z1=Math.floor((Math.max(at[o+2],at[o+5],at[o+8])-l[2])/size);
     for(let z=Math.max(0,z0);z<=Math.min(nz-1,z1);z++)for(let x=Math.max(0,x0);x<=Math.min(nx-1,x1);x++)f(z*nx+x)};
   for(let i=0;i<n;i++)span(i,c=>start[c+1]++); for(let c=0;c<nx*nz;c++)start[c+1]+=start[c];
   const fill=start.slice(), list=new Uint32Array(start[nx*nz]); for(let i=0;i<n;i++)span(i,c=>list[fill[c]++]=i);
   const hung=new Set((scene.layers||[]).map((names,i)=>names.some(isCurtain)?i:-1));
-  solid={id,at,role,layer,hung,floors,size,nx,nz,start,list,mark:new Uint32Array(n),turn:0};
+  solid={id,at,role,layer,hung,shut,floors,size,nx,nz,start,list,mark:new Uint32Array(n),turn:0};
 }
 function near(x,z,r,f){
   const s=solid,l=scene.low,t=++s.turn; for(let cz=Math.max(0,Math.floor((z-r-l[2])/s.size));cz<=Math.min(s.nz-1,Math.floor((z+r-l[2])/s.size));cz++)for(let cx=Math.max(0,Math.floor((x-r-l[0])/s.size));cx<=Math.min(s.nx-1,Math.floor((x+r-l[0])/s.size));cx++){
@@ -939,7 +972,8 @@ function roomy(){
   const was={...me}; let far=0; for(let a=0;a<8&&far<.8;a++){walkBy(Math.cos(a*.7854)*.9,Math.sin(a*.7854)*.9); far=Math.max(far,Math.hypot(me.x-was.x,me.z-was.z)); Object.assign(me,was)}
   return far>=.8;
 }
-const gone=i=>model.off.has(solid.layer[i])&&!(solid.role[i]&34)&&(solid.floors||solid.role[i]!==1);
+// A hidden floor still holds you, but not when its layer was closed in SketchUp: nobody expects a floor there.
+const gone=i=>model.off.has(solid.layer[i])&&(solid.shut.has(solid.layer[i])||!(solid.role[i]&34)&&(solid.floors||solid.role[i]!==1));
 function ground(x,z,y){
   const p=solid.at; let best=null;
   near(x,z,0,i=>{ if(!carries(i)||gone(i)||solid.role[i]!==1&&passable(i)) return; const o=i*9,ax=p[o],ay=p[o+1],az=p[o+2],bx=p[o+3],by=p[o+4],bz=p[o+5],cx=p[o+6],cy=p[o+7],cz=p[o+8];
@@ -1079,8 +1113,9 @@ function cornerNear(x,z,y,reach){
 }
 // The heights with a lot of floor, for houses with more than one.
 function floorLevels(){
-  const p=solid.at, sum=new Map(); for(let i=0;i<solid.role.length;i++){ if(!carries(i)) continue; const o=i*9,area=((p[o+5]-p[o+2])*(p[o+6]-p[o])-(p[o+3]-p[o])*(p[o+8]-p[o+2]))/2, low=Math.min(p[o+1],p[o+4],p[o+7]), high=Math.max(p[o+1],p[o+4],p[o+7]); if(high-low<.02&&Math.abs(area)>.01){const k=Math.round(high*10);sum.set(k,(sum.get(k)||0)+Math.abs(area))} }
-  const most=Math.max(0,...sum.values()), out=[]; for(const [k] of [...sum].filter(e=>e[1]>most*.25).sort((a,b)=>b[1]-a[1])) if(out.every(v=>Math.abs(v-k/10)>1.8)) out.push(k/10); return out.sort((a,b)=>a-b);
+  const p=solid.at, sum=new Map(); for(let i=0;i<solid.role.length;i++){ if(!carries(i)||gone(i)) continue; const o=i*9,area=((p[o+5]-p[o+2])*(p[o+6]-p[o])-(p[o+3]-p[o])*(p[o+8]-p[o+2]))/2, low=Math.min(p[o+1],p[o+4],p[o+7]), high=Math.max(p[o+1],p[o+4],p[o+7]); if(high-low<.02&&Math.abs(area)>.01){const k=Math.round(high*10);sum.set(k,(sum.get(k)||0)+Math.abs(area))} }
+  // The underside of a slab is as large as its top. People stand on the top.
+  const most=Math.max(0,...sum.values()), out=[]; for(const [k,area] of [...sum].filter(e=>e[1]>most*.25).sort((a,b)=>b[1]-a[1])) if(out.every(v=>Math.abs(v-k/10)>1.8)) out.push(Math.max(...[...sum].filter(e=>e[0]>=k&&e[0]<=k+6&&e[1]>area*.8).map(e=>e[0]))/10); return out.sort((a,b)=>a-b);
 }
 async function startMatch(){
   if(!xr||!inside||vr) return; const old=store.get('match:'+scene.name,null), level=old?old.level:me.floor;
@@ -1161,14 +1196,15 @@ $('fitGo').onclick=startMatch;
 $('tuneGo').onclick=()=>{ if(life.tune){$('tuned').click();return} life.tune={see,log:[]}; see=.5; say(''); refresh() };
 $('tuned').onclick=()=>{ if(life.tune) see=life.tune.see; life.tune=null; refresh() };
 $('untune').onclick=()=>{ for(const w of life.tune.log.splice(0).reverse()){const [a,b]=w.way.split(',');if(a==='turn')nudge('turn,'+-b);else{life.x-=w.dx;life.z-=w.dz;life.first=null}} };
-$('onTable').onclick=()=>standOn('table'); $('onFloor').onclick=()=>standOn('floor'); $('usual').onclick=()=>{usual=true;refresh()};
+$('onTable').onclick=()=>standOn('table'); $('onFloor').onclick=()=>standOn('floor'); $('use45').onclick=()=>{usual=.45;refresh()}; $('use75').onclick=()=>{usual=.75;refresh()};
+$('slide').onclick=()=>{sliding=!sliding;refresh();if(sliding)hint('Drag the model with one finger. Turn it with two.')};
 // One step for a tap, more while the button is held.
 function repeat(b,go){
   let timer=0; const stop=()=>{clearTimeout(timer);clearInterval(timer);timer=0}, step=()=>{if(go()===false)stop()};
   b.onpointerdown=e=>{e.preventDefault();stop();step();timer=setTimeout(()=>{timer=setInterval(step,90)},420)}; b.onpointerup=b.onpointercancel=b.onpointerleave=stop; b.onclick=e=>{if(!e.detail)step()}; b.oncontextmenu=e=>e.preventDefault();
 }
 for(const b of document.querySelectorAll('#tune [data-m]')) repeat(b,()=>{if(!life.tune)return false; const x=life.x,z=life.z; nudge(b.dataset.m); life.tune.log.push({way:b.dataset.m,dx:life.x-x,dz:life.z-z})});
-repeat($('lower'),()=>!placing&&!!xr&&(lift1(-.01),true)); repeat($('higher'),()=>!placing&&!!xr&&(lift1(.01),true));
+repeat($('lower'),()=>!placing&&!!xr&&(shiftBy(0,-.01,0),true)); repeat($('higher'),()=>!placing&&!!xr&&(shiftBy(0,.01,0),true));
 $('see').onclick=()=>{see=see<1?1:.5;refresh()};
 $('matchNo').onclick=()=>{if(match.step==='check'){match.marks=[];match.step='room';showMatch()}else endMatch()};
 $('matchFloor').onclick=()=>{const m=match,i=m.levels.findIndex(l=>Math.abs(l-m.level)<.5); m.level=m.levels[(i+1)%m.levels.length]; m.points=[]; m.note=''; fitPlan(); showMatch()};
@@ -1245,7 +1281,7 @@ function makePanel(eye,cam){
 }
 function fillPanel(p){
   const names=tagNames(), most=typed(scene)?5:6, each=names.length>most?most-1:most, pages=Math.max(1,Math.ceil(names.length/each)); p.page%=pages;
-  p.rows=names.slice(p.page*each,p.page*each+each).map(n=>({text:n,right:hidden.has(n)?'Hidden':'Shown',off:hidden.has(n),act(){hidden.has(n)?hidden.delete(n):hidden.add(n);store.set('hidden:'+scene.name,[...hidden]);applyLayers();fillPanel(p)}}));
+  p.rows=names.slice(p.page*each,p.page*each+each).map(n=>({text:n,right:hidden.has(n)?'Hidden':'Shown',off:hidden.has(n),act(){switchLayer(n);fillPanel(p)}}));
   if(!names.length) p.rows.push({text:'No layers in this project',right:'',off:true,act(){}});
   if(pages>1) p.rows.push({text:'More layers',right:`${p.page+1} of ${pages}`,act(){p.page++;fillPanel(p)}});
   const all=kinds(), any=all.some(k=>!soft[k[0]]&&k[0]!=='curtains'); if(all.length) p.rows.unshift({text:'Collision',right:any?'Solid':'Walk through',off:!any,act(){allSoft(any);changeSolid();fillPanel(p)}});
@@ -1400,10 +1436,10 @@ function hang(key,id,blob){const old=pics.get(key);pics.set(key,{id,url:URL.crea
 async function findPictures(){for(const p of projects){const key=p.key||p.id;if(pics.has(key))continue;const got=await onShelf('readonly',s=>s.get(key));if(got&&got.blob)hang(key,got.id,got.blob)}}
 function forget(p){if(warm&&warm.id===p.id){scrap(warm.b);warm=null}const key=p.key||p.id;if(projects.some(q=>q!==p&&(q.key||q.id)===key))return;const o=pics.get(key);if(o)URL.revokeObjectURL(o.url);pics.delete(key);onShelf('readwrite',s=>s.delete(key))}
 async function snap(p,b){
-  const keep=[scene,model,cut,cap], s=b.scene, W=1200, top=s.high[1]>2.2?2:s.high[1]; let blob;
+  const keep=[scene,model,cut,cap], s=b.scene, W=1200, size=s.box?{l:s.box.slice(0,3),h:s.box.slice(3)}:{l:s.low,h:s.high}, top=size.h[1]>2.2?2:size.h[1]; let blob;
   try{
-    scene=s; model={...b.model,off:new Set()}; cut=s.high[1]>2.2?2:Infinity; cap={count:0,key:''};
-    const l=s.low, h=[s.high[0],top,s.high[2]], t=[0,1,2].map(i=>(l[i]+h[i])/2), r=Math.hypot(h[0]-l[0],h[1]-l[1],h[2]-l[2])||1, d=r*2.6, view=lookAt([t[0]+d*.48,t[1]+d*.61,t[2]+d*.63],t), P=perspective(.46,1,d*.2,d*3), m=mul(P,view);
+    scene=s; model={...b.model,off:shutSets(s)}; cut=size.h[1]>2.2?2:Infinity; cap={count:0,key:''};
+    const l=size.l, h=[size.h[0],top,size.h[2]], t=[0,1,2].map(i=>(l[i]+h[i])/2), r=Math.hypot(h[0]-l[0],h[1]-l[1],h[2]-l[2])||1, d=r*2.6, view=lookAt([t[0]+d*.48,t[1]+d*.61,t[2]+d*.63],t), P=perspective(.46,1,d*.2,d*3), m=mul(P,view);
     let x0=9,x1=-9,y0=9,y1=-9; for(let i=0;i<8;i++){const x=i&1?h[0]:l[0],y=i&2?h[1]:l[1],z=i&4?h[2]:l[2],w=m[3]*x+m[7]*y+m[11]*z+m[15],a=(m[0]*x+m[4]*y+m[8]*z+m[12])/w,c=(m[1]*x+m[5]*y+m[9]*z+m[13])/w; x0=Math.min(x0,a);x1=Math.max(x1,a);y0=Math.min(y0,c);y1=Math.max(y1,c)}
     const g=.02, sx=(2-g)/(x1-x0), sy=(2-g)/(y1-y0), wide=(x1-x0)/(y1-y0), fit=new Float32Array([sx,0,0,0,0,sy,0,0,0,0,1,0,-(x0+x1)/2*sx,-(y0+y1)/2*sy,0,1]);
     canvas.width=Math.round(wide>=1?W:W*wide); canvas.height=Math.round(wide>=1?W/wide:W);
